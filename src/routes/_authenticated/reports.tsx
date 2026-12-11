@@ -128,6 +128,40 @@ function SalesmanReports() {
       stockReturned:data.movements.filter(r=>(r.kind==="return"&&selectedTypes.includes("stock_return"))||(r.kind==="sale_return"&&selectedTypes.includes("sale_return"))).reduce((a,r)=>a+Number(r.qty)*Number(r.unit_price),0),
     };
   },[data,selectedTypes]);
+
+  // Profit by SR / brand-model (admin only: cost_price comes from the
+  // products_for_caller RPC and is NULL for non-admins). Revenue is movement
+  // lines net of each invoice's discount allocated by line value; COGS uses
+  // the product's CURRENT cost_price, so this is an estimate — the exact
+  // period figure is profit_summary on the settlement page.
+  const profit = useMemo(()=>{
+    if(!data||!me?.isAdmin) return null;
+    const discountRatio=new Map<string,number>();
+    for(const sale of data.sales){const gross=Number(sale.total)+Number(sale.discount);discountRatio.set(sale.id,gross>0?Number(sale.discount)/gross:0);}
+    type Agg={name:string;revenue:number;returns:number;cogs:number;qty:number};
+    const bySr=new Map<string,Agg>(),byBrand=new Map<string,Agg>();
+    const add=(map:Map<string,Agg>,key:string,name:string,revenue:number,returns:number,cogs:number,qty:number)=>{
+      const a=map.get(key)??{name,revenue:0,returns:0,cogs:0,qty:0};
+      a.revenue+=revenue;a.returns+=returns;a.cogs+=cogs;a.qty+=qty;map.set(key,a);
+    };
+    for(const m of data.movements){
+      if(m.kind!=="sale"&&m.kind!=="sale_return")continue;
+      const product=products.find(x=>x.id===m.product_id);
+      const qty=Number(m.qty),line=qty*Number(m.unit_price),cost=qty*Number(product?.cost_price??0);
+      const brandName=[brands.find(b=>b.id===product?.brand_id)?.name,models.find(x=>x.id===product?.model_id)?.name].filter(Boolean).join(" ")||product?.name||"অন্যান্য";
+      const srName=salesmen.find(x=>x.id===m.salesman_id)?.full_name??m.salesman_id.slice(0,8);
+      if(m.kind==="sale"){
+        const net=line*(1-(m.sale_id?discountRatio.get(m.sale_id)??0:0));
+        add(bySr,m.salesman_id,srName,net,0,cost,qty);
+        add(byBrand,brandName,brandName,net,0,cost,qty);
+      }else{
+        add(bySr,m.salesman_id,srName,0,line,-cost,-qty);
+        add(byBrand,brandName,brandName,0,line,-cost,-qty);
+      }
+    }
+    const finish=(map:Map<string,Agg>)=>[...map.values()].map(a=>({...a,net:a.revenue-a.returns,gross:a.revenue-a.returns-a.cogs})).sort((x,y)=>y.gross-x.gross);
+    return {bySr:finish(bySr),byBrand:finish(byBrand)};
+  },[data,me,products,brands,models,salesmen]);
   const title=me?.isAdmin?(effectiveSalesman?salesmen.find(s=>s.id===effectiveSalesman)?.full_name??"Salesman report":"Joint salesman report"):"My sales & account report";
   function exportExcel(){
     if(!data)return;
@@ -137,7 +171,8 @@ function SalesmanReports() {
     const customerIds=[...new Set(data.sales.map(s=>s.retailer_id).concat(data.payments.map(p=>p.retailer_id),data.returns.map(r=>r.retailer_id)))];
     for(const id of customerIds){const retailer=retailers.find(r=>r.id===id);const sales=data.sales.filter(r=>r.retailer_id===id);const pays=data.payments.filter(r=>r.retailer_id===id);const rets=data.returns.filter(r=>r.retailer_id===id);customers.push([retailer?.name??id,salesmen.find(s=>s.id===retailer?.salesman_id)?.full_name??"",sales.reduce((a,r)=>a+Number(r.total),0),sales.reduce((a,r)=>a+Number(r.paid),0),pays.reduce((a,r)=>a+Number(r.amount),0),rets.reduce((a,r)=>a+Number(r.total),0),sales.reduce((a,r)=>a+Number(r.total)-Number(r.paid),0)-pays.reduce((a,r)=>a+Number(r.amount),0)-rets.reduce((a,r)=>a+Number(r.total),0)]);}
     const stock: ReportCell[][]=[["Date","Salesman","Product","Movement","Reference","Qty","Unit price","Value","IMEI"],...data.movements.filter(m=>m.kind!=="sale"||selectedTypes.includes("sale")).filter(m=>m.kind!=="issue"||selectedTypes.includes("issue")).filter(m=>m.kind!=="return"||selectedTypes.includes("stock_return")).filter(m=>m.kind!=="damage"||selectedTypes.includes("damage")).filter(m=>m.kind!=="sale_return"||selectedTypes.includes("sale_return")).map(m=>[formatDate(m.txn_date),salesmen.find(s=>s.id===m.salesman_id)?.full_name??"",[brands.find(b=>b.id===products.find(p=>p.id===m.product_id)?.brand_id)?.name,models.find(x=>x.id===products.find(p=>p.id===m.product_id)?.model_id)?.name,products.find(p=>p.id===m.product_id)?.name].filter(Boolean).join(" · "),m.kind,m.batch_no??"",Number(m.qty),Number(m.unit_price),Number(m.qty)*Number(m.unit_price),m.imei??""])];
-    void exportExcelWorkbook("salesman-report-"+from+"-"+to+".xls",[{name:"Summary",rows:summary},{name:"Transactions",rows:transactions},{name:"Retailer ledgers",rows:customers},{name:"Stock movements",rows:stock}],title);
+    const profitRows=(rows:{name:string;revenue:number;returns:number;cogs:number;qty:number;net:number;gross:number}[]):ReportCell[][]=>[["নাম","বিক্রি (ছাড় বাদে)","ফেরত","নিট বিক্রি","ক্রয়মূল্য (আনুমানিক, বর্তমান দামে)","মোট লাভ (আনুমানিক)","পরিমাণ"],...rows.map(r=>[r.name,r.revenue,r.returns,r.net,r.cogs,r.gross,r.qty])];
+    void exportExcelWorkbook("salesman-report-"+from+"-"+to+".xls",[{name:"Summary",rows:summary},{name:"Transactions",rows:transactions},{name:"Retailer ledgers",rows:customers},{name:"Stock movements",rows:stock},...(profit?[{name:"Profit by SR",rows:profitRows(profit.bySr)},{name:"Profit by brand-model",rows:profitRows(profit.byBrand)}]:[])],title);
   }
   function printReport(){setPrintDoc(<DetailedReportDoc business={business} title={title} period={from+" — "+to} rows={rows} totals={totals}/>);}
   const toggleType=(type:ReportType)=>setSelectedTypes(old=>old.includes(type)?old.filter(x=>x!==type):[...old,type]);
@@ -152,6 +187,10 @@ function SalesmanReports() {
     </section>
     <section className="space-y-2 rounded-xl border bg-card p-4"><h2 className="font-semibold">Customize report · Transaction types</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TYPES.map(type=><label key={type} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedTypes.includes(type)} onChange={()=>toggleType(type)}/>{labels[type]}</label>)}</div><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setSelectedTypes([...TYPES])}>Select all</Button><Button size="sm" variant="outline" onClick={()=>setSelectedTypes([])}>Clear</Button></div></section>
     <section className="space-y-3"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[[t("sales"),totals.sales],[t("collectPayment"),totals.collections],[t("salesReturn"),totals.returns],[t("deposit"),totals.deposits],["Issued stock value",totals.stockIssued],["Returned stock value",totals.stockReturned]].map(([label,value])=><div key={String(label)} className="rounded-xl border bg-card p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="font-display text-lg font-bold">{money(Number(value))}</div></div>)}</div><h2 className="font-semibold">Current account snapshot · All-time</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[["Sales total",summaryQuery.data?.salesTotal??0],["Cash in hand",summaryQuery.data?.cashInHand??0],["Retailer due",summaryQuery.data?.retailerDue??0],["Deposited",summaryQuery.data?.deposited??0],["Goods value in hand",summaryQuery.data?.goodsValue??0],["Products with stock",summaryQuery.data?.products??0]].map(([label,value])=><div key={String(label)} className="rounded-xl border bg-accent/20 p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="font-display text-lg font-bold">{typeof value==="number" && String(label)==="Products with stock"?formatInteger(value):money(Number(value))}</div></div>)}</div></section>
+    {me.isAdmin&&profit&&<section className="space-y-4 rounded-xl border bg-card p-4">
+      <div><h2 className="font-display font-bold">লাভের হিসাব (আনুমানিক)</h2><p className="text-xs text-muted-foreground">ক্রয়মূল্য পণ্যের বর্তমান দামে ধরা — সঠিক হিসাব settlement পেজের profit summary-তে। ছাড় invoice অনুযায়ী ভাগ করা হয়েছে।</p></div>
+      {([["SR অনুযায়ী লাভ",profit.bySr],["ব্র্যান্ড/মডেল অনুযায়ী লাভ",profit.byBrand]] as const).map(([heading,rows2])=><div key={heading} className="space-y-2"><h3 className="font-semibold">{heading}</h3><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead className="bg-muted"><tr>{["নাম","নিট বিক্রি","ফেরত","ক্রয়মূল্য (আনুমানিক)","মোট লাভ","মার্জিন","পরিমাণ"].map(x=><th key={x} className="p-2 text-left">{x}</th>)}</tr></thead><tbody>{rows2.map(r=><tr key={r.name} className="border-t"><td className="p-2 font-semibold">{r.name}</td><td className="p-2 text-right">{money(r.net)}</td><td className="p-2 text-right">{money(r.returns)}</td><td className="p-2 text-right">{money(r.cogs)}</td><td className={`p-2 text-right font-bold ${r.gross<0?"text-destructive":"text-success"}`}>{money(r.gross)}</td><td className="p-2 text-right">{r.net>0?formatInteger(Math.round(r.gross/r.net*100))+"%":"—"}</td><td className="p-2 text-right">{formatInteger(r.qty)}</td></tr>)}{!rows2.length&&<tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{t("noData")}</td></tr>}</tbody></table></div></div>)}
+    </section>}
     <div className="flex flex-wrap gap-2"><Button disabled={!data||query.isFetching||!rows.length} onClick={exportExcel}><FileSpreadsheet className="mr-1 h-4 w-4"/>Export Excel</Button><Button variant="secondary" disabled={!data||query.isFetching||!rows.length} onClick={printReport}><Printer className="mr-1 h-4 w-4"/>{t("print")} / PDF</Button></div>
     {invalidRange?<p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">শুরুর তারিখ শেষের তারিখের পরে হতে পারে না — তারিখের রেঞ্জ ঠিক করুন। (From date must be on or before To date.)</p>:query.isPending?<p>{t("loading")}</p>:query.isError?<p className="text-destructive">{query.error.message}</p>:<div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full min-w-[850px] text-sm"><thead className="bg-muted"><tr>{["Date","Salesman","Retailer","Type","Reference","Product / Details","Qty","Debit","Credit"].map(x=><th key={x} className="p-2 text-left">{x}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i} className="border-t"><td className="p-2">{formatDate(r.date)}</td><td className="p-2">{r.salesman}</td><td className="p-2">{r.retailer}</td><td className="p-2">{r.type}</td><td className="p-2">{r.reference}</td><td className="p-2">{r.product}</td><td className="p-2 text-right">{formatInteger(r.qty)}</td><td className="p-2 text-right">{money(r.debit)}</td><td className="p-2 text-right">{money(r.credit)}</td></tr>)}{!rows.length&&<tr><td colSpan={9} className="p-6 text-center text-muted-foreground">{t("noData")}</td></tr>}</tbody></table></div>}
     {printDoc&&<PrintSheet onDone={()=>setPrintDoc(null)}>{printDoc}</PrintSheet>}

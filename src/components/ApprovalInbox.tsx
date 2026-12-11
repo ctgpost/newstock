@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type ApprovalRequest = {
-  id: string; request_type: "stock_issue" | "stock_return" | "cash_deposit" | "discount";
+  id: string; request_type: "stock_issue" | "stock_return" | "cash_deposit" | "discount" | "stock_transfer";
   salesman_id: string; created_by: string; payload: Record<string, unknown>;
   reason: string; status: string; result_ref: string | null; created_at: string;
   sr_confirmed_by: string | null; sr_confirmed_at: string | null;
@@ -87,7 +87,7 @@ export function ApprovalInbox({ isAdmin, salesmanId }: { isAdmin: boolean; sales
       await Promise.all([qc.invalidateQueries({ queryKey: ["approval-requests"] }), qc.invalidateQueries({ queryKey: ["approval-events"] }), qc.invalidateQueries()]);
     } finally { setBusyId(""); }
   }
-  const label = (type: ApprovalRequest["request_type"]) => type === "stock_issue" ? "পণ্য বরাদ্দ" : type === "stock_return" ? "অবিক্রীত পণ্য ফেরত" : type === "discount" ? "ছাড় / সর্বনিম্ন দামের নিচে বিক্রির অনুমোদন" : "নগদ জমা";
+  const label = (type: ApprovalRequest["request_type"]) => type === "stock_issue" ? "পণ্য বরাদ্দ" : type === "stock_return" ? "অবিক্রীত পণ্য ফেরত" : type === "discount" ? "ছাড় / সর্বনিম্ন দামের নিচে বিক্রির অনুমোদন" : type === "stock_transfer" ? "এস আর-এর মধ্যে মাল হস্তান্তর" : "নগদ জমা";
   const statusLabel = (status: string, type: ApprovalRequest["request_type"]) => {
     if (status === "pending_sr") return type === "stock_issue" ? "এস আর-এর পণ্য গ্রহণ নিশ্চিতকরণ বাকি" : "এস আর-এর হস্তান্তর নিশ্চিতকরণ বাকি";
     if (status === "awaiting_admin_finalize") return "এস আর গ্রহণ নিশ্চিত করেছেন — অ্যাডমিনের চূড়ান্তকরণ বাকি";
@@ -147,7 +147,7 @@ export function ApprovalInbox({ isAdmin, salesmanId }: { isAdmin: boolean; sales
           </div>
         ) : (
           <div className="space-y-2 rounded-md bg-muted/50 p-3">
-            <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-muted-foreground">{r.request_type === "stock_issue" ? "ইস্যু করা পণ্য" : "ফেরত দেওয়া পণ্য"} · {knownItems.length} ধরনের পণ্য</p><span className="text-xs text-muted-foreground">মোট পরিমাণ: {knownItems.reduce((sum, line) => sum + line.qty, 0)} পিস</span></div>
+            <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-muted-foreground">{r.request_type === "stock_issue" ? "ইস্যু করা পণ্য" : r.request_type === "stock_transfer" ? "হস্তান্তরের পণ্য" : "ফেরত দেওয়া পণ্য"} · {knownItems.length} ধরনের পণ্য</p><span className="text-xs text-muted-foreground">মোট পরিমাণ: {knownItems.reduce((sum, line) => sum + line.qty, 0)} পিস</span></div>
             {knownItems.length === 0 ? <p className="text-sm text-muted-foreground">পণ্যের বিবরণ পাওয়া যায়নি।</p> : knownItems.map(({ item, name, qty, unitPrice, lineTotal, hasExplicitPrice }, index) => (
               <div key={item.product_id ?? index} className="space-y-1 border-b pb-2 last:border-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-2"><b className="text-sm">{index + 1}. {name}</b><b className="text-sm">{qty} পিস</b></div>

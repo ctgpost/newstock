@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedChequesRouteImport } from './routes/_authenticated/cheques'
+import { Route as AuthenticatedCommissionRouteImport } from './routes/_authenticated/commission'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedImeiSearchRouteImport } from './routes/_authenticated/imei-search'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
@@ -24,7 +26,9 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSettlementRouteImport } from './routes/_authenticated/settlement'
 import { Route as AuthenticatedSrLocationsRouteImport } from './routes/_authenticated/sr-locations'
 import { Route as AuthenticatedStockIssueRouteImport } from './routes/_authenticated/stock-issue'
+import { Route as AuthenticatedStockTransferRouteImport } from './routes/_authenticated/stock-transfer'
 import { Route as AuthenticatedUserAccessRouteImport } from './routes/_authenticated/user-access'
+import { Route as AuthenticatedWarrantyRouteImport } from './routes/_authenticated/warranty'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,6 +43,16 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedChequesRoute = AuthenticatedChequesRouteImport.update({
+  id: '/cheques',
+  path: '/cheques',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCommissionRoute = AuthenticatedCommissionRouteImport.update({
+  id: '/commission',
+  path: '/commission',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
@@ -101,15 +115,28 @@ const AuthenticatedStockIssueRoute = AuthenticatedStockIssueRouteImport.update({
   path: '/stock-issue',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStockTransferRoute =
+  AuthenticatedStockTransferRouteImport.update({
+    id: '/stock-transfer',
+    path: '/stock-transfer',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedUserAccessRoute = AuthenticatedUserAccessRouteImport.update({
   id: '/user-access',
   path: '/user-access',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWarrantyRoute = AuthenticatedWarrantyRouteImport.update({
+  id: '/warranty',
+  path: '/warranty',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cheques': typeof AuthenticatedChequesRoute
+  '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/imei-search': typeof AuthenticatedImeiSearchRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -122,11 +149,15 @@ export interface FileRoutesByFullPath {
   '/settlement': typeof AuthenticatedSettlementRoute
   '/sr-locations': typeof AuthenticatedSrLocationsRoute
   '/stock-issue': typeof AuthenticatedStockIssueRoute
+  '/stock-transfer': typeof AuthenticatedStockTransferRoute
   '/user-access': typeof AuthenticatedUserAccessRoute
+  '/warranty': typeof AuthenticatedWarrantyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cheques': typeof AuthenticatedChequesRoute
+  '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/imei-search': typeof AuthenticatedImeiSearchRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -139,13 +170,17 @@ export interface FileRoutesByTo {
   '/settlement': typeof AuthenticatedSettlementRoute
   '/sr-locations': typeof AuthenticatedSrLocationsRoute
   '/stock-issue': typeof AuthenticatedStockIssueRoute
+  '/stock-transfer': typeof AuthenticatedStockTransferRoute
   '/user-access': typeof AuthenticatedUserAccessRoute
+  '/warranty': typeof AuthenticatedWarrantyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/cheques': typeof AuthenticatedChequesRoute
+  '/_authenticated/commission': typeof AuthenticatedCommissionRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/imei-search': typeof AuthenticatedImeiSearchRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
@@ -158,13 +193,17 @@ export interface FileRoutesById {
   '/_authenticated/settlement': typeof AuthenticatedSettlementRoute
   '/_authenticated/sr-locations': typeof AuthenticatedSrLocationsRoute
   '/_authenticated/stock-issue': typeof AuthenticatedStockIssueRoute
+  '/_authenticated/stock-transfer': typeof AuthenticatedStockTransferRoute
   '/_authenticated/user-access': typeof AuthenticatedUserAccessRoute
+  '/_authenticated/warranty': typeof AuthenticatedWarrantyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/cheques'
+    | '/commission'
     | '/dashboard'
     | '/imei-search'
     | '/products'
@@ -177,11 +216,15 @@ export interface FileRouteTypes {
     | '/settlement'
     | '/sr-locations'
     | '/stock-issue'
+    | '/stock-transfer'
     | '/user-access'
+    | '/warranty'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/cheques'
+    | '/commission'
     | '/dashboard'
     | '/imei-search'
     | '/products'
@@ -194,12 +237,16 @@ export interface FileRouteTypes {
     | '/settlement'
     | '/sr-locations'
     | '/stock-issue'
+    | '/stock-transfer'
     | '/user-access'
+    | '/warranty'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/cheques'
+    | '/_authenticated/commission'
     | '/_authenticated/dashboard'
     | '/_authenticated/imei-search'
     | '/_authenticated/products'
@@ -212,7 +259,9 @@ export interface FileRouteTypes {
     | '/_authenticated/settlement'
     | '/_authenticated/sr-locations'
     | '/_authenticated/stock-issue'
+    | '/_authenticated/stock-transfer'
     | '/_authenticated/user-access'
+    | '/_authenticated/warranty'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -243,6 +292,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/cheques': {
+      id: '/_authenticated/cheques'
+      path: '/cheques'
+      fullPath: '/cheques'
+      preLoaderRoute: typeof AuthenticatedChequesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/commission': {
+      id: '/_authenticated/commission'
+      path: '/commission'
+      fullPath: '/commission'
+      preLoaderRoute: typeof AuthenticatedCommissionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
@@ -328,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStockIssueRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/stock-transfer': {
+      id: '/_authenticated/stock-transfer'
+      path: '/stock-transfer'
+      fullPath: '/stock-transfer'
+      preLoaderRoute: typeof AuthenticatedStockTransferRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/user-access': {
       id: '/_authenticated/user-access'
       path: '/user-access'
@@ -335,10 +405,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUserAccessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/warranty': {
+      id: '/_authenticated/warranty'
+      path: '/warranty'
+      fullPath: '/warranty'
+      preLoaderRoute: typeof AuthenticatedWarrantyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedChequesRoute: typeof AuthenticatedChequesRoute
+  AuthenticatedCommissionRoute: typeof AuthenticatedCommissionRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedImeiSearchRoute: typeof AuthenticatedImeiSearchRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
@@ -351,10 +430,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettlementRoute: typeof AuthenticatedSettlementRoute
   AuthenticatedSrLocationsRoute: typeof AuthenticatedSrLocationsRoute
   AuthenticatedStockIssueRoute: typeof AuthenticatedStockIssueRoute
+  AuthenticatedStockTransferRoute: typeof AuthenticatedStockTransferRoute
   AuthenticatedUserAccessRoute: typeof AuthenticatedUserAccessRoute
+  AuthenticatedWarrantyRoute: typeof AuthenticatedWarrantyRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedChequesRoute: AuthenticatedChequesRoute,
+  AuthenticatedCommissionRoute: AuthenticatedCommissionRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedImeiSearchRoute: AuthenticatedImeiSearchRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
@@ -367,7 +450,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettlementRoute: AuthenticatedSettlementRoute,
   AuthenticatedSrLocationsRoute: AuthenticatedSrLocationsRoute,
   AuthenticatedStockIssueRoute: AuthenticatedStockIssueRoute,
+  AuthenticatedStockTransferRoute: AuthenticatedStockTransferRoute,
   AuthenticatedUserAccessRoute: AuthenticatedUserAccessRoute,
+  AuthenticatedWarrantyRoute: AuthenticatedWarrantyRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -4,10 +4,11 @@ import { useMe } from "@/lib/me";
 import { useT, type Key } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Menu, Package, Users, PackageOpen, HandCoins, ShoppingCart, Store, Settings2, ShieldCheck, FileBarChart, MapPin, ScanSearch, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Menu, Package, Users, PackageOpen, HandCoins, ShoppingCart, Store, Settings2, ShieldCheck, FileBarChart, MapPin, ScanSearch, Percent, ShieldPlus, Landmark, ArrowLeftRight, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useBusiness } from "@/lib/business";
 import { useOnline, usePendingSyncCount } from "@/lib/offline";
+import { NotificationBell } from "@/components/NotificationBell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,10 @@ const navIcon: Partial<Record<Key, LucideIcon>> = {
   srLocations: MapPin,
   reports: FileBarChart,
   imeiSearch: ScanSearch,
+  commission: Percent,
+  warranty: ShieldPlus,
+  cheques: Landmark,
+  stockTransfer: ArrowLeftRight,
 };
 
 export const Route = createFileRoute("/_authenticated")({
@@ -52,6 +57,10 @@ const adminNav: { to: string; k: Key }[] = [
   { to: "/stock-issue", k: "stockIssue" },
   { to: "/imei-search", k: "imeiSearch" },
   { to: "/settlement", k: "settlement" },
+  { to: "/commission", k: "commission" },
+  { to: "/warranty", k: "warranty" },
+  { to: "/cheques", k: "cheques" },
+  { to: "/stock-transfer", k: "stockTransfer" },
   { to: "/reports", k: "reports" },
   { to: "/retailers", k: "retailers" },
   { to: "/settings", k: "settings" },
@@ -60,6 +69,10 @@ const adminNav: { to: string; k: Key }[] = [
 const salesNav: { to: string; k: Key }[] = [
   { to: "/dashboard", k: "dashboard" },
   { to: "/sales", k: "sales" },
+  { to: "/commission", k: "commission" },
+  { to: "/warranty", k: "warranty" },
+  { to: "/cheques", k: "cheques" },
+  { to: "/stock-transfer", k: "stockTransfer" },
   { to: "/imei-search", k: "imeiSearch" },
   { to: "/retailers", k: "retailers" },
   { to: "/settlement", k: "settlement" },
@@ -92,6 +105,7 @@ function Layout() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <NotificationBell />
             <SyncBadge />
             <BusinessSettings />
             <Button size="sm" variant="secondary" onClick={() => setLang(lang === "bn" ? "en" : "bn")}>{lang === "bn" ? "EN" : "বাং"}</Button>

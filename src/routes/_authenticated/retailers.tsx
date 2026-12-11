@@ -12,7 +12,7 @@ import { exportCsv } from "@/lib/export";
 import { useBusiness } from "@/lib/business";
 import { runOrQueue, useOnline } from "@/lib/offline";
 import { fetchSaleItems } from "@/lib/receipt";
-import { LedgerDoc, MoneyReceiptDoc, PrintSheet, SaleReceiptDoc } from "@/components/PrintDocs";
+import { LedgerDoc, MoneyReceiptDoc, PrintSheet, SaleReceiptDoc, StatementShareButtons } from "@/components/PrintDocs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/Stat";
@@ -213,6 +213,7 @@ function Retailers() {
                     {(me?.isAdmin || me?.permissions.retailer_manage) && <RecordActions table="retailers" id={r.id} fields={[{ key: "name", label: "name", value: r.name }, { key: "phone", label: "phone", value: r.phone }, { key: "address", label: "address", value: r.address }]} />}
                     <Button size="sm" variant="secondary" onClick={() => exportOne(r)}><FileSpreadsheet className="mr-1 h-4 w-4" />{t("export")}</Button>
                     <Button size="sm" variant="secondary" onClick={() => printLedger(r)}><Printer className="mr-1 h-4 w-4" />{t("print")}</Button>
+                    <StatementShareButtons phone={r.phone} retailerName={r.name} totalSales={totalOf(r)} totalPaid={paidOf(r)} currentDue={dueOf(r)} lastPayments={paysOf(r).slice(0, 3).map((x) => ({ date: x.txn_date ?? x.created_at, amount: Number(x.amount) }))} />
                   </div>
                   <div className="space-y-1 text-sm">
                     {entries.map((e) => (

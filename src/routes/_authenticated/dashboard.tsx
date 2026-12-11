@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, useSalesmen, useSalesmanSummary } from "@/lib/me";
 import { useT } from "@/lib/i18n";
-import { money } from "@/lib/imei";
+import { formatInteger, money } from "@/lib/imei";
 import { PageTitle } from "@/components/Stat";
 import { DashboardAlerts } from "@/components/DashboardAlerts";
 import { DashboardKpis } from "@/components/DashboardKpis";
@@ -36,6 +36,7 @@ function Dashboard() {
         <SrWorkGuide salesmanId={me.id} retailerCount={insights.data.retailerCount} />
         <DashboardAlerts data={insights.data} isAdmin={false} />
         <DashboardKpis data={insights.data} isAdmin={false} />
+        <TrendChart />
         <SrLocationShare salesmanId={me.id} />
         <SalesmanSummary salesmanId={me.id} />
         <ActivityHistory />
@@ -75,6 +76,7 @@ function AdminDash() {
         </Button>
       </div>
       {insights && <DashboardKpis data={insights} isAdmin />}
+      <TrendChart />
       <ActivityHistory />
       <div className="rounded-xl border bg-card p-4">
         <h2 className="mb-3 font-display font-bold">{t("salesmen")}</h2>
@@ -120,4 +122,66 @@ function SrWorkGuide({ salesmanId, retailerCount }: { salesmanId: string; retail
       </div>)}
     </div>
   </section>;
+}
+
+/** Last 14 days (Asia/Dhaka) daily sales vs collections, inline SVG bars,
+ * with totals compared against the previous 14 days. RLS scopes SR data. */
+function TrendChart() {
+  const { data } = useQuery({
+    queryKey: ["dashboard-trend-28d"],
+    queryFn: async () => {
+      const day = (offset: number) => new Date(Date.now() + offset * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+      const from = day(-27);
+      const fetchAll = async (table: "sales" | "retailer_payments", columns: string) => {
+        const rows: { txn_date: string; amount: number }[] = [];
+        for (let offset = 0; offset < 20000; offset += 1000) {
+          const { data, error } = await supabase.from(table).select(columns).gte("txn_date", from).order("txn_date", { ascending: true }).range(offset, offset + 999) as unknown as { data: Record<string, unknown>[] | null; error: { message: string } | null };
+          if (error) throw new Error(error.message);
+          const batch = (data ?? []).map((r) => ({ txn_date: String(r["txn_date"]), amount: Number(r["total"] ?? r["amount"] ?? 0) }));
+          rows.push(...batch);
+          if (batch.length < 1000) break;
+        }
+        return rows;
+      };
+      const [sales, pays] = await Promise.all([fetchAll("sales", "txn_date,total"), fetchAll("retailer_payments", "txn_date,amount")]);
+      const days = Array.from({ length: 28 }, (_, i) => day(i - 27));
+      const sum = (rows: { txn_date: string; amount: number }[], d: string) => rows.filter((r) => r.txn_date === d).reduce((a, r) => a + r.amount, 0);
+      return days.map((d) => ({ date: d, sales: sum(sales, d), collections: sum(pays, d) }));
+    },
+  });
+  if (!data) return null;
+  const last = data.slice(14), prev = data.slice(0, 14);
+  const total = (rows: typeof data, k: "sales" | "collections") => rows.reduce((a, r) => a + r[k], 0);
+  const delta = (k: "sales" | "collections") => {
+    const cur = total(last, k), old = total(prev, k);
+    if (!old) return cur ? "আগের ১৪ দিনে ছিল না" : "পরিবর্তন নেই";
+    const pct = ((cur - old) / old) * 100;
+    return `${pct >= 0 ? "▲" : "▼"} ${formatInteger(Math.abs(Math.round(pct)))}% আগের ১৪ দিনের তুলনায়`;
+  };
+  const max = Math.max(1, ...last.flatMap((r) => [r.sales, r.collections]));
+  const W = 560, H = 150, base = H - 22, slot = W / 14, bw = Math.min(14, slot / 2 - 2);
+  return (
+    <section className="rounded-xl border bg-card p-4">
+      <h2 className="font-display font-bold">শেষ ১৪ দিনের বিক্রি ও আদায়</h2>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-primary" />বিক্রি {money(total(last, "sales"))} · {delta("sales")}</span>
+        <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-600" />আদায় {money(total(last, "collections"))} · {delta("collections")}</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="শেষ ১৪ দিনের দৈনিক বিক্রি ও আদায়ের বার চার্ট">
+        {last.map((r, i) => {
+          const x = i * slot + slot / 2;
+          const sh = (r.sales / max) * (base - 8), ch = (r.collections / max) * (base - 8);
+          return (
+            <g key={r.date}>
+              <title>{`${r.date} · বিক্রি ${money(r.sales)} · আদায় ${money(r.collections)}`}</title>
+              <rect x={x - bw - 1} y={base - sh} width={bw} height={sh} rx={2} className="fill-primary" />
+              <rect x={x + 1} y={base - ch} width={bw} height={ch} rx={2} className="fill-emerald-600" />
+              <text x={x} y={H - 6} textAnchor="middle" fontSize="10" className="fill-muted-foreground">{formatInteger(Number(r.date.slice(8)))}</text>
+            </g>
+          );
+        })}
+        <line x1={0} y1={base} x2={W} y2={base} className="stroke-border" />
+      </svg>
+    </section>
+  );
 }

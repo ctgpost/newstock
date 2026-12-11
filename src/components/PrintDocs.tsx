@@ -91,6 +91,36 @@ export function InvoiceShareButtons({ phone, retailerName, docNo, date, total, p
   );
 }
 
+/**
+ * WhatsApp / SMS share buttons for a retailer account statement (deep links,
+ * no gateway). Render OUTSIDE PrintSheet, like InvoiceShareButtons.
+ */
+export function StatementShareButtons({ phone, retailerName, periodLabel, totalSales, totalPaid, currentDue, lastPayments }: {
+  phone?: string | null | undefined; retailerName: string; periodLabel?: string | undefined;
+  totalSales: number; totalPaid: number; currentDue: number;
+  lastPayments?: { date: string; amount: number }[] | undefined;
+}) {
+  const normalized = phone ? normalizeBdPhone(phone) : null;
+  if (!normalized) return null;
+  const bnDate = (d: string) => new Date(d).toLocaleDateString("bn-BD", { timeZone: "Asia/Dhaka" });
+  const text = [
+    `আসসালামু আলাইকুম, ${retailerName}।`,
+    `আপনার হিসাবের বিবরণী${periodLabel ? ` (${periodLabel})` : ""}:`,
+    `মোট ক্রয়: ${money(totalSales)} · মোট পরিশোধ: ${money(totalPaid)}`,
+    `বর্তমান বাকি: ${money(currentDue)}`,
+    ...(lastPayments?.length ? [`সাম্প্রতিক পরিশোধ: ${lastPayments.slice(0, 3).map((x) => `${bnDate(x.date)} — ${money(x.amount)}`).join("; ")}`] : []),
+    "অনুগ্রহ করে বাকি পরিশোধে সহযোগিতা করুন। ধন্যবাদ।",
+  ].join("\n");
+  const encoded = encodeURIComponent(text);
+  const cls = "inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-semibold hover:bg-muted";
+  return (
+    <span className="inline-flex flex-wrap gap-2">
+      <a className={cls} href={`https://wa.me/${normalized}?text=${encoded}`} target="_blank" rel="noreferrer">বিবরণী WhatsApp-এ পাঠান</a>
+      <a className={cls} href={`sms:+${normalized}?&body=${encoded}`}>বিবরণী SMS পাঠান</a>
+    </span>
+  );
+}
+
 /** Business-standard sales invoice / receipt for a retailer sale. */
 export function SaleReceiptDoc({
   b, appName, saleId, docNo, date, retailerName, retailerMeta, items, total, paid, discount,

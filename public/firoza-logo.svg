@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FIROZA ENTERPRISE">
+  <!-- gold roof -->
+  <path d="M238 62 L238 118 L172 150 L172 96 Z" fill="#b9975b"/>
+  <path d="M274 62 L274 118 L340 150 L340 96 Z" fill="#b9975b"/>
+  <!-- F -->
+  <path d="M238 142 L238 214 L164 252 L164 300 L238 262 L238 430 L196 452 L196 322 L164 338 L164 398 L122 420 L122 208 Z" fill="#0a5c5e"/>
+  <!-- E -->
+  <path d="M274 142 L390 208 L390 282 L316 244 L316 292 L366 318 L366 366 L316 340 L316 392 L390 430 L274 452 Z" fill="#0a5c5e"/>
+</svg>

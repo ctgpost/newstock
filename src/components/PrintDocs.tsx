@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n";
 import { formatInteger, money } from "@/lib/imei";
 import type { Business } from "@/lib/business";
 // Logo is served from /public so printed letterheads work on every host.
-const LOGO_URL = "/firoza-logo.png";
+const LOGO_URL = "/firoza-logo.svg";
 
 /** Mounts a printable sheet into <body> and opens the print dialog (Save as PDF). */
 export function PrintSheet({ children, onDone }: { children: ReactNode; onDone: () => void }) {

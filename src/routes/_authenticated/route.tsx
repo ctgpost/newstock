@@ -15,7 +15,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 
 // Logo is served from /public so it works on every host (Lovable + Vercel),
 // not only on Lovable's asset CDN.
-const LOGO_URL = "/firoza-logo.png";
+const LOGO_URL = "/firoza-logo.svg";
 
 const navIcon: Partial<Record<Key, LucideIcon>> = {
   dashboard: LayoutDashboard,

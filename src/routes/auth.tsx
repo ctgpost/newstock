@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useT } from "@/lib/i18n";
 // Logo is served from /public so it works on every host (Lovable + Vercel),
 // not only on Lovable's asset CDN.
-const LOGO_URL = "/firoza-logo.png";
+const LOGO_URL = "/firoza-logo.svg";
 
 export const Route = createFileRoute("/auth")({
   head: () => pageHead("লগইন", "Sign in to FIROZA ENTERPRISE Product Distribution Management. KONABARI, GAZIPUR. MOBILE- 01817122232."),

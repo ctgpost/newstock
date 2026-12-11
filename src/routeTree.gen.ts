@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
+import { Route as AuthenticatedBankRouteImport } from './routes/_authenticated/bank'
+import { Route as AuthenticatedBranchesRouteImport } from './routes/_authenticated/branches'
 import { Route as AuthenticatedChequesRouteImport } from './routes/_authenticated/cheques'
 import { Route as AuthenticatedCommissionRouteImport } from './routes/_authenticated/commission'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedImeiSearchRouteImport } from './routes/_authenticated/imei-search'
+import { Route as AuthenticatedPriceProtectionRouteImport } from './routes/_authenticated/price-protection'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated/purchases'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -28,7 +32,9 @@ import { Route as AuthenticatedSrLocationsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedStockIssueRouteImport } from './routes/_authenticated/stock-issue'
 import { Route as AuthenticatedStockTransferRouteImport } from './routes/_authenticated/stock-transfer'
 import { Route as AuthenticatedUserAccessRouteImport } from './routes/_authenticated/user-access'
+import { Route as AuthenticatedVisitsRouteImport } from './routes/_authenticated/visits'
 import { Route as AuthenticatedWarrantyRouteImport } from './routes/_authenticated/warranty'
+import { Route as PortalTokenRouteImport } from './routes/portal.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,6 +49,21 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBankRoute = AuthenticatedBankRouteImport.update({
+  id: '/bank',
+  path: '/bank',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBranchesRoute = AuthenticatedBranchesRouteImport.update({
+  id: '/branches',
+  path: '/branches',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedChequesRoute = AuthenticatedChequesRouteImport.update({
   id: '/cheques',
@@ -64,6 +85,12 @@ const AuthenticatedImeiSearchRoute = AuthenticatedImeiSearchRouteImport.update({
   path: '/imei-search',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPriceProtectionRoute =
+  AuthenticatedPriceProtectionRouteImport.update({
+    id: '/price-protection',
+    path: '/price-protection',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProductsRoute = AuthenticatedProductsRouteImport.update({
   id: '/products',
   path: '/products',
@@ -126,19 +153,33 @@ const AuthenticatedUserAccessRoute = AuthenticatedUserAccessRouteImport.update({
   path: '/user-access',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVisitsRoute = AuthenticatedVisitsRouteImport.update({
+  id: '/visits',
+  path: '/visits',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWarrantyRoute = AuthenticatedWarrantyRouteImport.update({
   id: '/warranty',
   path: '/warranty',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const PortalTokenRoute = PortalTokenRouteImport.update({
+  id: '/portal/$token',
+  path: '/portal/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/attendance': typeof AuthenticatedAttendanceRoute
+  '/bank': typeof AuthenticatedBankRoute
+  '/branches': typeof AuthenticatedBranchesRoute
   '/cheques': typeof AuthenticatedChequesRoute
   '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/imei-search': typeof AuthenticatedImeiSearchRoute
+  '/price-protection': typeof AuthenticatedPriceProtectionRoute
   '/products': typeof AuthenticatedProductsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -151,15 +192,21 @@ export interface FileRoutesByFullPath {
   '/stock-issue': typeof AuthenticatedStockIssueRoute
   '/stock-transfer': typeof AuthenticatedStockTransferRoute
   '/user-access': typeof AuthenticatedUserAccessRoute
+  '/visits': typeof AuthenticatedVisitsRoute
   '/warranty': typeof AuthenticatedWarrantyRoute
+  '/portal/$token': typeof PortalTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/attendance': typeof AuthenticatedAttendanceRoute
+  '/bank': typeof AuthenticatedBankRoute
+  '/branches': typeof AuthenticatedBranchesRoute
   '/cheques': typeof AuthenticatedChequesRoute
   '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/imei-search': typeof AuthenticatedImeiSearchRoute
+  '/price-protection': typeof AuthenticatedPriceProtectionRoute
   '/products': typeof AuthenticatedProductsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -172,17 +219,23 @@ export interface FileRoutesByTo {
   '/stock-issue': typeof AuthenticatedStockIssueRoute
   '/stock-transfer': typeof AuthenticatedStockTransferRoute
   '/user-access': typeof AuthenticatedUserAccessRoute
+  '/visits': typeof AuthenticatedVisitsRoute
   '/warranty': typeof AuthenticatedWarrantyRoute
+  '/portal/$token': typeof PortalTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
+  '/_authenticated/bank': typeof AuthenticatedBankRoute
+  '/_authenticated/branches': typeof AuthenticatedBranchesRoute
   '/_authenticated/cheques': typeof AuthenticatedChequesRoute
   '/_authenticated/commission': typeof AuthenticatedCommissionRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/imei-search': typeof AuthenticatedImeiSearchRoute
+  '/_authenticated/price-protection': typeof AuthenticatedPriceProtectionRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -195,17 +248,23 @@ export interface FileRoutesById {
   '/_authenticated/stock-issue': typeof AuthenticatedStockIssueRoute
   '/_authenticated/stock-transfer': typeof AuthenticatedStockTransferRoute
   '/_authenticated/user-access': typeof AuthenticatedUserAccessRoute
+  '/_authenticated/visits': typeof AuthenticatedVisitsRoute
   '/_authenticated/warranty': typeof AuthenticatedWarrantyRoute
+  '/portal/$token': typeof PortalTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/attendance'
+    | '/bank'
+    | '/branches'
     | '/cheques'
     | '/commission'
     | '/dashboard'
     | '/imei-search'
+    | '/price-protection'
     | '/products'
     | '/purchases'
     | '/reports'
@@ -218,15 +277,21 @@ export interface FileRouteTypes {
     | '/stock-issue'
     | '/stock-transfer'
     | '/user-access'
+    | '/visits'
     | '/warranty'
+    | '/portal/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/attendance'
+    | '/bank'
+    | '/branches'
     | '/cheques'
     | '/commission'
     | '/dashboard'
     | '/imei-search'
+    | '/price-protection'
     | '/products'
     | '/purchases'
     | '/reports'
@@ -239,16 +304,22 @@ export interface FileRouteTypes {
     | '/stock-issue'
     | '/stock-transfer'
     | '/user-access'
+    | '/visits'
     | '/warranty'
+    | '/portal/$token'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/attendance'
+    | '/_authenticated/bank'
+    | '/_authenticated/branches'
     | '/_authenticated/cheques'
     | '/_authenticated/commission'
     | '/_authenticated/dashboard'
     | '/_authenticated/imei-search'
+    | '/_authenticated/price-protection'
     | '/_authenticated/products'
     | '/_authenticated/purchases'
     | '/_authenticated/reports'
@@ -261,13 +332,16 @@ export interface FileRouteTypes {
     | '/_authenticated/stock-issue'
     | '/_authenticated/stock-transfer'
     | '/_authenticated/user-access'
+    | '/_authenticated/visits'
     | '/_authenticated/warranty'
+    | '/portal/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PortalTokenRoute: typeof PortalTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +366,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/attendance': {
+      id: '/_authenticated/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/bank': {
+      id: '/_authenticated/bank'
+      path: '/bank'
+      fullPath: '/bank'
+      preLoaderRoute: typeof AuthenticatedBankRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/branches': {
+      id: '/_authenticated/branches'
+      path: '/branches'
+      fullPath: '/branches'
+      preLoaderRoute: typeof AuthenticatedBranchesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cheques': {
       id: '/_authenticated/cheques'
@@ -319,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/imei-search'
       fullPath: '/imei-search'
       preLoaderRoute: typeof AuthenticatedImeiSearchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/price-protection': {
+      id: '/_authenticated/price-protection'
+      path: '/price-protection'
+      fullPath: '/price-protection'
+      preLoaderRoute: typeof AuthenticatedPriceProtectionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/products': {
@@ -405,6 +507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUserAccessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/visits': {
+      id: '/_authenticated/visits'
+      path: '/visits'
+      fullPath: '/visits'
+      preLoaderRoute: typeof AuthenticatedVisitsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/warranty': {
       id: '/_authenticated/warranty'
       path: '/warranty'
@@ -412,14 +521,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWarrantyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/portal/$token': {
+      id: '/portal/$token'
+      path: '/portal/$token'
+      fullPath: '/portal/$token'
+      preLoaderRoute: typeof PortalTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
+  AuthenticatedBankRoute: typeof AuthenticatedBankRoute
+  AuthenticatedBranchesRoute: typeof AuthenticatedBranchesRoute
   AuthenticatedChequesRoute: typeof AuthenticatedChequesRoute
   AuthenticatedCommissionRoute: typeof AuthenticatedCommissionRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedImeiSearchRoute: typeof AuthenticatedImeiSearchRoute
+  AuthenticatedPriceProtectionRoute: typeof AuthenticatedPriceProtectionRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -432,14 +552,19 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStockIssueRoute: typeof AuthenticatedStockIssueRoute
   AuthenticatedStockTransferRoute: typeof AuthenticatedStockTransferRoute
   AuthenticatedUserAccessRoute: typeof AuthenticatedUserAccessRoute
+  AuthenticatedVisitsRoute: typeof AuthenticatedVisitsRoute
   AuthenticatedWarrantyRoute: typeof AuthenticatedWarrantyRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
+  AuthenticatedBankRoute: AuthenticatedBankRoute,
+  AuthenticatedBranchesRoute: AuthenticatedBranchesRoute,
   AuthenticatedChequesRoute: AuthenticatedChequesRoute,
   AuthenticatedCommissionRoute: AuthenticatedCommissionRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedImeiSearchRoute: AuthenticatedImeiSearchRoute,
+  AuthenticatedPriceProtectionRoute: AuthenticatedPriceProtectionRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
@@ -452,6 +577,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStockIssueRoute: AuthenticatedStockIssueRoute,
   AuthenticatedStockTransferRoute: AuthenticatedStockTransferRoute,
   AuthenticatedUserAccessRoute: AuthenticatedUserAccessRoute,
+  AuthenticatedVisitsRoute: AuthenticatedVisitsRoute,
   AuthenticatedWarrantyRoute: AuthenticatedWarrantyRoute,
 }
 
@@ -462,6 +588,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PortalTokenRoute: PortalTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

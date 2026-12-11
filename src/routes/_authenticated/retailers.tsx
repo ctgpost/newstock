@@ -12,7 +12,8 @@ import { exportCsv } from "@/lib/export";
 import { useBusiness } from "@/lib/business";
 import { runOrQueue, useOnline } from "@/lib/offline";
 import { fetchSaleItems } from "@/lib/receipt";
-import { LedgerDoc, MoneyReceiptDoc, PrintSheet, SaleReceiptDoc, StatementShareButtons } from "@/components/PrintDocs";
+import { LedgerDoc, MoneyReceiptDoc, PrintSheet, SaleReceiptDoc, StatementShareButtons, normalizeBdPhone } from "@/components/PrintDocs";
+import { rpc } from "@/lib/rpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/Stat";
@@ -20,6 +21,7 @@ import { BrandModelProductPicker } from "@/components/BrandModelPicker";
 import { RecordActions } from "@/components/RecordActions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchHistoryBar } from "@/components/SearchHistoryBar";
+import { CreditScoreBadge, CreditScoreDetail, useRetailerCreditScores } from "@/components/CreditScoreBadge";
 
 type SaleRow = { id: string; created_at: string; txn_date: string; invoice_no: string | null; total: number; paid: number; discount: number; retailer_id: string };
 type PayRow = { id: string; created_at: string; txn_date: string; receipt_no: string | null; method: string; amount: number; note: string | null; retailer_id: string };
@@ -40,6 +42,8 @@ function Retailers() {
   const [salesmanId, setSalesmanId] = useState("");
   const [search, setSearch] = useState("");
   const [balanceFilter, setBalanceFilter] = useState("all");
+  const [scoreFilter, setScoreFilter] = useState("all");
+  const { data: credit } = useRetailerCreditScores();
   const online = useOnline();
   const retailersQuery = useRetailers();
   const { data: retailers = [], isError: retailersError, error: retailersErrorValue, refetch: retryRetailers } = retailersQuery;
@@ -85,7 +89,8 @@ function Retailers() {
     return { sales, pays, rets };
   }, [ledger]);
   const balanceOf = (r: RetailerRow) => ledgers.find((l) => l.id === r.id);
-  const visibleRetailers = retailers.filter(r => { const q=search.trim().toLowerCase(); const b=ledgers.find(l=>l.id===r.id); const salesman=salesmen.find(s=>s.id===b?.salesman_id)?.full_name??""; const due=Number(b?.due??0); return (!q || [r.name,r.phone,r.address,salesman].some(v=>String(v??"").toLowerCase().includes(q))) && (balanceFilter==="all" || (balanceFilter==="due" ? due>0 : due<=0)); });
+  const visibleRetailers = retailers.filter(r => { const q=search.trim().toLowerCase(); const b=ledgers.find(l=>l.id===r.id); const salesman=salesmen.find(s=>s.id===b?.salesman_id)?.full_name??""; const due=Number(b?.due??0); const grade=credit?.scores.get(r.id)?.grade.trim().toUpperCase(); const scoreOk = scoreFilter==="all" || scoreFilter==="high" || scoreFilter==="low" || (scoreFilter==="good" ? grade==="A" || grade==="B" : grade==="D" || grade==="E" || grade==="F"); return scoreOk && (!q || [r.name,r.phone,r.address,salesman].some(v=>String(v??"").toLowerCase().includes(q))) && (balanceFilter==="all" || (balanceFilter==="due" ? due>0 : due<=0)); })
+    .sort((a, b) => scoreFilter==="high" ? (credit?.scores.get(b.id)?.score ?? -1) - (credit?.scores.get(a.id)?.score ?? -1) : scoreFilter==="low" ? (credit?.scores.get(a.id)?.score ?? 999) - (credit?.scores.get(b.id)?.score ?? 999) : 0);
   const salesOf = (r: RetailerRow) => grouped.sales.get(r.id) ?? [];
   const paysOf = (r: RetailerRow) => grouped.pays.get(r.id) ?? [];
   const retsOf = (r: RetailerRow) => grouped.rets.get(r.id) ?? [];
@@ -180,6 +185,7 @@ function Retailers() {
       {retailersError ? <section role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm"><p className="text-destructive">দোকান/রিটেইলারের তথ্য আনা যায়নি: {(retailersErrorValue as Error).message}</p><Button size="sm" variant="outline" className="mt-2" onClick={() => retryRetailers()}>আবার চেষ্টা করুন</Button></section> : null}
       <SearchHistoryBar value={search} onChange={setSearch} historyKey="retailers" placeholder="নাম, ফোন, ঠিকানা বা এস আর খুঁজুন…">
         <Select value={balanceFilter} onValueChange={setBalanceFilter}><SelectTrigger className="w-[160px]"><SelectValue placeholder="ব্যালান্স" /></SelectTrigger><SelectContent><SelectItem value="all">সব রিটেইলার</SelectItem><SelectItem value="due">বাকি আছে</SelectItem><SelectItem value="clear">বাকি নেই</SelectItem></SelectContent></Select>
+        {credit && !credit.unavailable && <Select value={scoreFilter} onValueChange={setScoreFilter}><SelectTrigger className="w-[190px]"><SelectValue placeholder={t("creditScore")} /></SelectTrigger><SelectContent><SelectItem value="all">{t("scoreAll")}</SelectItem><SelectItem value="good">{t("scoreGood")}</SelectItem><SelectItem value="risky">{t("scoreRisky")}</SelectItem><SelectItem value="high">{t("scoreHighFirst")}</SelectItem><SelectItem value="low">{t("scoreLowFirst")}</SelectItem></SelectContent></Select>}
       </SearchHistoryBar>
       <div className="space-y-3">
         {visibleRetailers.map((r) => {
@@ -197,7 +203,7 @@ function Retailers() {
             <div key={r.id} className="rounded-xl border bg-card p-4">
               <button className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left sm:flex sm:flex-wrap sm:gap-3" onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-display font-bold">{r.name}</div>
+                  <div className="flex min-w-0 items-center gap-2"><span className="truncate font-display font-bold">{r.name}</span>{credit?.scores.get(r.id) && <CreditScoreBadge score={credit.scores.get(r.id)!} />}</div>
                   <div className="truncate text-xs text-muted-foreground">{r.phone} {r.address}</div>
                 </div>
                 <span className="text-sm">{t("total")}: {money(total)}</span>
@@ -207,6 +213,7 @@ function Retailers() {
               </button>
               {open === r.id && (
                 <div className="mt-3 space-y-3 border-t pt-3">
+                  {credit?.scores.get(r.id) ? <CreditScoreDetail score={credit.scores.get(r.id)!} /> : credit?.unavailable ? <p className="text-xs text-muted-foreground">{t("creditScoreUnavailable")}</p> : null}
                   {me && (me.isAdmin || me.permissions.collect_payment) && <PaymentForm retailerId={r.id} max={dueOf(r)} actorId={me.id} />}
                   {(me?.isAdmin || me?.permissions.returns) && me && <RetailerReturnForm retailerId={r.id} actorId={me.id} />}
                   <div className="flex flex-wrap gap-2">
@@ -214,6 +221,7 @@ function Retailers() {
                     <Button size="sm" variant="secondary" onClick={() => exportOne(r)}><FileSpreadsheet className="mr-1 h-4 w-4" />{t("export")}</Button>
                     <Button size="sm" variant="secondary" onClick={() => printLedger(r)}><Printer className="mr-1 h-4 w-4" />{t("print")}</Button>
                     <StatementShareButtons phone={r.phone} retailerName={r.name} totalSales={totalOf(r)} totalPaid={paidOf(r)} currentDue={dueOf(r)} lastPayments={paysOf(r).slice(0, 3).map((x) => ({ date: x.txn_date ?? x.created_at, amount: Number(x.amount) }))} />
+                    {me?.isAdmin && <PortalLinkButtons retailer={r} />}
                   </div>
                   <div className="space-y-1 text-sm">
                     {entries.map((e) => (
@@ -322,5 +330,53 @@ function RetailerReturnForm({ retailerId, actorId }: { retailerId: string; actor
         <Button disabled={busy || !product}>{t("salesReturn")}</Button>
       </div>
     </form>
+  );
+}
+
+/** Admin: create/revoke the retailer's public statement-portal link.
+ * The plaintext token is returned once by create_portal_token and only
+ * shown here — it is never stored in browser storage. */
+function PortalLinkButtons({ retailer }: { retailer: RetailerRow }) {
+  const { t } = useT();
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const missing = (e: unknown) => /does not exist|schema cache|could not find|PGRST20|42P01|42883/i.test((e as Error)?.message ?? "");
+  async function create() {
+    if (busy) return;
+    setBusy(true);
+    const { data, error } = await rpc<any>("create_portal_token", { _retailer: retailer.id });
+    setBusy(false);
+    if (error) { toast.error(missing(error) ? t("updatePending") : error.message); return; }
+    const token = typeof data === "string" ? data : data?.token ?? data?.portal_token ?? (Array.isArray(data) ? data[0]?.token : null);
+    if (!token) { toast.error(t("updatePending")); return; }
+    setUrl(`${window.location.origin}/portal/${token}`);
+  }
+  async function revoke() {
+    if (busy || !window.confirm(t("confirmAction"))) return;
+    setBusy(true);
+    const { error } = await rpc("revoke_portal_token", { _retailer: retailer.id });
+    setBusy(false);
+    if (error) { toast.error(missing(error) ? t("updatePending") : error.message); return; }
+    setUrl(null);
+    toast.success(t("done"));
+  }
+  const phone = retailer.phone ? normalizeBdPhone(retailer.phone) : null;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="secondary" disabled={busy} onClick={create}>{t("createPortalLink")}</Button>
+      <Button size="sm" variant="ghost" disabled={busy} onClick={revoke}>{t("revokePortalLink")}</Button>
+      {url && (
+        <span className="flex w-full flex-wrap items-center gap-2 rounded-lg bg-muted p-2">
+          <Input readOnly value={url} className="min-w-0 flex-1" onFocus={(e) => e.target.select()} aria-label={t("portalLink")} />
+          <Button size="sm" onClick={async () => { await navigator.clipboard.writeText(url); toast.success(t("linkCopied")); }}>{t("copyLink")}</Button>
+          {phone && (
+            <Button size="sm" variant="secondary" asChild>
+              <a href={`https://wa.me/${phone}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${retailer.name}, FIROZA ENTERPRISE-এ আপনার হিসাব বিবরণী এই লিংকে দেখতে পারবেন: ${url}`)}`} target="_blank" rel="noreferrer">{t("sendWhatsApp")}</a>
+            </Button>
+          )}
+          <span className="w-full text-xs text-muted-foreground">{t("portalLinkHelp")}</span>
+        </span>
+      )}
+    </span>
   );
 }

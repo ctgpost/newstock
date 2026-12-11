@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const BUSINESS_TABLES = ["products", "retailers", "imei_units", "sales", "stock_movements", "retailer_payments", "deposits", "dealer_blocks", "dealer_risk_assessments", "suppliers", "purchases", "supplier_payments", "expenses", "retailer_returns", "product_brands", "product_models", "business_profile", "approval_requests", "approval_events", "credit_limit_exceptions", "credit_limit_exception_events", "dealer_ai_access", "sr_commission_rules", "sr_targets", "warranty_claims", "cheques"] as const;
+export const BUSINESS_TABLES = ["products", "retailers", "imei_units", "sales", "stock_movements", "retailer_payments", "deposits", "dealer_blocks", "dealer_risk_assessments", "suppliers", "purchases", "supplier_payments", "expenses", "retailer_returns", "product_brands", "product_models", "business_profile", "approval_requests", "approval_events", "credit_limit_exceptions", "credit_limit_exception_events", "dealer_ai_access", "sr_commission_rules", "sr_targets", "warranty_claims", "cheques", "branches", "bank_accounts", "monthly_closings", "attendance", "retailer_visits", "price_protection_claims"] as const;
 export const RESET_PHRASE = "RESET FIROZA";
 export const RESTORE_PHRASE = "RESTORE FIROZA";
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -30,6 +30,12 @@ export const backupSchema = z.object({
     // older backups still parse.
     sr_commission_rules: z.array(row).default([]), sr_targets: z.array(row).default([]),
     warranty_claims: z.array(row).default([]), cheques: z.array(row).default([]),
+    // Added in 0031 (branches, bank, closing, attendance/visits, price
+    // claims); portal tokens are secrets and never backed up.
+    branches: z.array(row).default([]), bank_accounts: z.array(row).default([]),
+    monthly_closings: z.array(row).default([]), attendance: z.array(row).default([]),
+    retailer_visits: z.array(row).default([]),
+    price_protection_claims: z.array(row).default([]),
   }).strict(),
 }).strict();
 export type BusinessBackup = z.infer<typeof backupSchema>;

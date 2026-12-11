@@ -1,18 +1,18 @@
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useMe, useRetailers, useRetailerLedgers, useSalesmanSummary, useSalesmen } from "@/lib/me";
+import { useMe, useProducts, useRetailers, useRetailerLedgers, useSalesmanSummary, useSalesmen } from "@/lib/me";
 import { useT } from "@/lib/i18n";
 import { money } from "@/lib/imei";
 import { useBusiness } from "@/lib/business";
-import { useOnline } from "@/lib/offline";
+import { runOrQueue, useOnline } from "@/lib/offline";
 import { rpc } from "@/lib/rpc";
 import { fetchSaleItems } from "@/lib/receipt";
-import { PrintSheet, SaleReceiptDoc } from "@/components/PrintDocs";
+import { InvoiceShareButtons, PrintSheet, SaleReceiptDoc } from "@/components/PrintDocs";
 import { CartBuilder, type CartLine } from "@/components/CartBuilder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ function Sales() {
   const { data: ledgers = [] } = useRetailerLedgers();
   const { data: summary } = useSalesmanSummary(me?.id);
   const { data: salesmen = [] } = useSalesmen();
+  const { data: products = [] } = useProducts();
   const online = useOnline();
   const { data: creditExceptions = [] } = useQuery<any[]>({
     queryKey: ["credit-limit-exceptions"],
@@ -68,6 +69,17 @@ function Sales() {
       return data ?? [];
     },
   });
+  const { data: discountApprovals = [] } = useQuery<any[]>({
+    queryKey: ["discount-approvals"],
+    enabled: !!me && !me.isAdmin,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("approval_requests").select("*")
+        .eq("request_type", "discount").in("status", ["pending_admin", "approved", "rejected", "consumed"])
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const [business] = useBusiness();
   const [rid, setRid] = useState("");
   const [retailerSearch,setRetailerSearch]=useState("");
@@ -76,9 +88,10 @@ function Sales() {
   const [discount, setDiscount] = useState("");
   const [discountMode, setDiscountMode] = useState<"fixed" | "percent">("fixed");
   const [exceptionReason, setExceptionReason] = useState("");
+  const [discountReason, setDiscountReason] = useState("");
+  const [discountApprovalId, setDiscountApprovalId] = useState<string | null>(null);
   const [exceptionId, setExceptionId] = useState<string | null>(null);
   const [adminDecisionReason, setAdminDecisionReason] = useState("");
-  const saleOpRef = useRef<{ fingerprint: string; id: string } | null>(null);
   const [date, setDate] = useState(todayDhaka());
   const [busy, setBusy] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -107,28 +120,63 @@ function Sales() {
     && Number(activeException.payload?.discount_value) === discountValue
     && (activeException.payload?.date ?? null) === (date || null);
   const approvedException = activeException?.status === "approved" && exceptionMatchesSale;
-  const saleFingerprint = JSON.stringify({ retailer: rid, items: saleItems, paid: paidN, discountMode, discountValue, date: date || null, exceptionId: needsCreditApproval && approvedException ? activeException.id : null });
+  // Floor price (0029): products_for_caller may carry min_price; a line
+  // priced below it is blocked locally, online and offline alike. The DB
+  // re-checks on replay, so a stale cached floor can only fail visibly.
+  const belowFloor = cart.find((l) => {
+    const min = (products.find((x) => x.id === l.product_id) as { min_price?: number | null } | undefined)?.min_price;
+    return min !== null && min !== undefined && Number.isFinite(Number(min)) && l.unit_price < Number(min);
+  });
+  // Discount approval (0029): non-admin sale needs an approved exact-cart
+  // request when discount exceeds 10% of subtotal or any line is below the
+  // floor price. Admin bypasses (DB rule); below-floor is no longer a hard
+  // local block for SRs — it routes through this approval instead.
+  const needsDiscountApproval = !!me && !me.isAdmin && cart.length > 0
+    && (!!belowFloor || disc - cartTotal * 0.1 > 0.004);
+  const discountMatchesSale = (x: any) => {
+    const items = x?.payload?.items as Array<Record<string, unknown>> | undefined;
+    return x?.payload?.retailer_id === rid && Array.isArray(items) && items.length === saleItems.length
+      && saleItems.every((item, index) => {
+        const saved = items[index];
+        return saved?.["product_id"] === item.product_id && Number(saved?.["qty"]) === item.qty
+          && Number(saved?.["unit_price"]) === item.unit_price
+          && JSON.stringify(saved?.["imeis"] ?? []) === JSON.stringify(item.imeis);
+      })
+      && Number(x.payload?.paid) === paidN
+      && x.payload?.discount_mode === discountMode
+      && Number(x.payload?.discount_value) === discountValue
+      && (x.payload?.date ?? null) === (date || null);
+  };
+  const matchingDiscounts = discountApprovals.filter(discountMatchesSale);
+  const activeDiscount = matchingDiscounts.find((x) => x.id === discountApprovalId) ?? matchingDiscounts[0];
+  const approvedDiscount = activeDiscount?.status === "approved";
   const amountsValid = [cartTotal, discountValue, disc, total, paidN].every(Number.isFinite) && discountValue >= 0 && disc >= 0 && disc <= cartTotal && (discountMode !== "percent" || discountValue <= 100) && paidN >= 0 && paidN <= total && cart.every((l) => Number.isInteger(l.qty) && l.qty > 0 && Number.isFinite(l.unit_price) && l.unit_price > 0);
-  const invalid = !rid || !cart.length || busy || !amountsValid || (needsCreditApproval && !approvedException);
+  const invalid = !rid || !cart.length || busy || !amountsValid || (needsDiscountApproval && !approvedDiscount) || (needsCreditApproval && !approvedException);
 
   async function submit() {
     if (busy || !me?.active || (!me.isAdmin && !me.permissions.sales)) return;
     if (!amountsValid) { toast.error(t("price")); return; }
+    if (needsDiscountApproval && !approvedDiscount) { toast.error("ছাড়/সর্বনিম্ন দামের জন্য Admin অনুমোদন ছাড়া বিক্রি হবে না।"); return; }
+    // Credit approval cannot be verified offline: an unapproved over-limit
+    // sale is blocked (button is disabled too). An already-approved,
+    // payload-matching exception from cached data may queue with its id;
+    // if it was consumed meanwhile, replay fails visibly in Settings.
+    if (needsCreditApproval && !approvedException) { toast.error("ক্রেডিট সীমা অতিক্রম হচ্ছে — Admin অনুমোদন ছাড়া বিক্রি হবে না।"); return; }
     setBusy(true);
     try {
-      if (!online) { toast.error("বিক্রি সম্পন্ন করতে ইন্টারনেট সংযোগ প্রয়োজন।"); return; }
-      if (saleOpRef.current?.fingerprint !== saleFingerprint) saleOpRef.current = { fingerprint: saleFingerprint, id: crypto.randomUUID() };
-      const saleOpId = saleOpRef.current.id;
-      const result = await rpc<string>("record_sale_v2", {
-        _retailer: rid,
-        _items: cart.map((l) => ({ product_id: l.product_id, qty: l.qty, unit_price: l.unit_price, imeis: l.imeis })),
-        _paid: paidN, _discount_mode: discountMode, _discount_value: discountValue,
-        _date: date || null, _exception_id: needsCreditApproval && approvedException ? activeException.id : null,
-        _op: saleOpId,
-      });
-      if (result.error) { toast.error(result.error.message); return; }
+      // One queue entry id serves the live attempt and any replay, so a
+      // committed-but-unseen response can never double-apply (client_op_id).
+      const result = await runOrQueue(
+        { kind: "record_sale", payload: { _retailer: rid, _items: saleItems, _paid: paidN, _discount_mode: discountMode, _discount_value: discountValue, _date: date || null, _exception_id: needsCreditApproval && approvedException ? activeException.id : null, _discount_approval_id: needsDiscountApproval && approvedDiscount ? activeDiscount.id : null } },
+        !online, me.id,
+      );
+      if (result.s === "error") { toast.error(result.error); return; }
+      if (result.s === "queued") {
+        toast.success("অফলাইনে সংরক্ষিত — নেট এলে পাঠানো হবে");
+        setCart([]); setPaid(""); setDiscount(""); setDiscountMode("fixed"); setExceptionId(null); setExceptionReason(""); setDiscountApprovalId(null); setDiscountReason("");
+        return;
+      }
       toast.success(t("done"));
-      saleOpRef.current = null;
       const saleId = result.data as string;
       const { data: row } = await supabase.from("sales").select("invoice_no,total,paid,discount,txn_date").eq("id", saleId).maybeSingle();
       setLastSale({
@@ -140,8 +188,11 @@ function Sales() {
         discount: row ? Number(row.discount ?? 0) : disc,
         date: row?.txn_date ?? date,
       });
-      setCart([]); setPaid(""); setDiscount(""); setDiscountMode("fixed"); setExceptionId(null); setExceptionReason("");
+      setCart([]); setPaid(""); setDiscount(""); setDiscountMode("fixed"); setExceptionId(null); setExceptionReason(""); setDiscountApprovalId(null); setDiscountReason("");
       qc.invalidateQueries();
+    } catch (e) {
+      // e.g. queue storage quota: cart is kept so nothing is lost silently.
+      toast.error((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -160,6 +211,20 @@ function Sales() {
     setExceptionReason("");
     toast.success("Credit-limit exception request sent to Admin.");
     qc.invalidateQueries({ queryKey: ["credit-limit-exceptions"] });
+  }
+
+  async function requestDiscountApproval() {
+    if (!me || me.isAdmin || !rid || !cart.length || !amountsValid || discountReason.trim().length < 3 || !online) return;
+    const result = await rpc<string>("request_discount_approval", {
+      _retailer: rid, _items: saleItems, _paid: paidN,
+      _discount_mode: discountMode, _discount_value: discountValue,
+      _date: date || null, _reason: discountReason.trim(),
+    });
+    if (result.error) { toast.error(result.error.message); return; }
+    setDiscountApprovalId(result.data as string);
+    setDiscountReason("");
+    toast.success("ছাড়ের অনুমোদনের অনুরোধ Admin-এর কাছে পাঠানো হয়েছে।");
+    qc.invalidateQueries({ queryKey: ["discount-approvals"] });
   }
 
   async function decideCreditException(id: string, approved: boolean) {
@@ -190,7 +255,10 @@ function Sales() {
       {lastSale && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success bg-success/10 p-3">
           <span className="text-sm font-semibold">{t("done")}{lastSale.docNo ? ` · ${lastSale.docNo}` : ""} · {money(lastSale.total)}</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <InvoiceShareButtons phone={retailers.find((x) => x.id === lastSale.retailerId)?.phone}
+              retailerName={retailers.find((x) => x.id === lastSale.retailerId)?.name ?? ""}
+              docNo={lastSale.docNo} date={lastSale.date} total={lastSale.total} paid={lastSale.paid} />
             <Button size="sm" variant="secondary" onClick={printReceipt}><Printer className="mr-1 h-4 w-4" />{t("printReceipt")}</Button>
             <Button size="sm" variant="ghost" onClick={() => setLastSale(null)}>✕</Button>
           </div>
@@ -224,6 +292,16 @@ function Sales() {
       )}
       {held.length === 0 && <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">{t("srNoStockHelp")}</p>}
       <CartBuilder mode="sale" salesmanId={me.id} cart={cart} setCart={setCart} editPrice onlyProductIds={held} />
+      {belowFloor && me.isAdmin && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm font-semibold">সতর্কতা: "{belowFloor.name}"-এর দাম সর্বনিম্ন বিক্রয়মূল্যের নিচে (Admin হিসেবে বিক্রি করা যাবে)।</p>}
+      {needsDiscountApproval && <div className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3">
+        <p className="text-sm font-semibold">{belowFloor ? `"{belowFloor.name}"-এর দাম সর্বনিম্ন বিক্রয়মূল্যের নিচে। ` : ""}{disc - cartTotal * 0.1 > 0.004 ? `ছাড় ${money(disc)} — মোটের ১০%-এর বেশি। ` : ""}Admin অনুমোদন ছাড়া এই বিক্রি সম্পন্ন হবে না।</p>
+        {approvedDiscount ? <p className="text-sm font-semibold text-success">Admin ছাড়ের অনুমোদন দিয়েছেন। এখন বিক্রি সম্পন্ন করতে পারবেন।</p>
+        : activeDiscount?.status === "pending_admin" ? <p className="text-sm">ছাড়ের অনুমোদনের অপেক্ষায় · অনুরোধ: {activeDiscount.id}</p>
+        : <>{activeDiscount?.status === "rejected" && <p className="text-sm text-destructive">Admin ছাড়ের অনুরোধটি প্রত্যাখ্যান করেছেন{activeDiscount.decision_reason ? `: ${activeDiscount.decision_reason}` : ""}।</p>}
+          <Input value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} placeholder="ছাড়/কম দামের কারণ লিখুন" />
+          <Button type="button" variant="secondary" disabled={discountReason.trim().length < 3 || !online} onClick={requestDiscountApproval}>Admin-এর অনুমোদন চান</Button>
+          {!online && <p className="text-xs text-muted-foreground">অফলাইনে অনুমোদন চাওয়া যাবে না — নেট এলে চেষ্টা করুন।</p>}</>}
+      </div>}
       {needsCreditApproval && <div className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3">
         <p className="text-sm font-semibold">এই বিক্রিতে রিটেইলারের ক্রেডিট সীমা অতিক্রম হবে। Admin অনুমোদন ছাড়া বিক্রি সম্পন্ন হবে না।</p>
         <p className="text-xs text-muted-foreground">বর্তমান বকেয়া: {money(ledger?.due ?? 0)} · সীমা: {money(ledger?.credit_limit ?? 0)} · সীমার অতিরিক্ত: {money(Math.max(0,(ledger?.due ?? 0)+total-paidN-(ledger?.credit_limit ?? 0)))}</p>

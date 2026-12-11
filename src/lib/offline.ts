@@ -14,7 +14,7 @@ import { rpc } from "@/lib/rpc";
  */
 
 export type QueuedOp =
-  | { kind: "record_sale"; payload: { _retailer: string; _items: unknown[]; _paid: number; _discount: number; _date: string | null } }
+  | { kind: "record_sale"; payload: { _retailer: string; _items: unknown[]; _paid: number; _discount_mode: "fixed" | "percent"; _discount_value: number; _date: string | null; _exception_id: string | null; _discount_approval_id?: string | null } }
   | { kind: "return_stock"; payload: { _salesman: string; _items: unknown[]; _date: string | null } }
   | { kind: "issue_stock"; payload: { _salesman: string; _items: unknown[]; _date: string | null } }
   | { kind: "retailer_return"; payload: { _retailer: string; _items: unknown[]; _date: string | null } }
@@ -77,8 +77,11 @@ function convertLegacyOp(op: QueuedOp): { op: QueuedOp; changed: boolean } {
   const p = (op?.payload ?? {}) as Record<string, unknown>;
   switch (op?.kind) {
     case "record_sale":
-      if (p["_discount"] === undefined)
-        return { changed: true, op: { kind: "record_sale", payload: { _retailer: p["_retailer"] as string, _items: p["_items"] as unknown[], _paid: p["_paid"] as number, _discount: 0, _date: null } } };
+      // Pre-Phase-1 entries carried a plain fixed _discount for the old
+      // record_sale RPC. The same sale is exactly record_sale_v2 with a
+      // fixed discount and no credit exception, so upgrade in place.
+      if (p["_discount_mode"] === undefined)
+        return { changed: true, op: { kind: "record_sale", payload: { _retailer: p["_retailer"] as string, _items: p["_items"] as unknown[], _paid: p["_paid"] as number, _discount_mode: "fixed", _discount_value: Number(p["_discount"] ?? 0), _date: (p["_date"] as string | null) ?? null, _exception_id: null, _discount_approval_id: null } } };
       break;
     case "issue_stock":
     case "return_stock":
@@ -246,8 +249,14 @@ export function isNetworkFailure(error: unknown, offline: boolean): boolean {
 async function runEntry(entry: QueueEntry) {
   const op = entry.op;
   switch (op.kind) {
-    case "record_sale":
-      return await rpc("record_sale", { ...op.payload, _op: entry.id });
+    case "record_sale": {
+      // A malformed legacy entry must stay visible with its error (Settings
+      // retry/remove), never crash replay or block the entries behind it.
+      const p = op.payload;
+      if (!p._retailer || !Array.isArray(p._items) || !p._items.length || !Number.isFinite(p._paid) || !Number.isFinite(p._discount_value))
+        return { data: null, error: { message: "পুরনো/নষ্ট অফলাইন বিক্রির তথ্য পাঠানো যায়নি — Settings থেকে দেখে মুছুন বা আবার চেষ্টা করুন।" } };
+      return await rpc("record_sale_v2", { ...p, _discount_approval_id: p._discount_approval_id ?? null, _op: entry.id });
+    }
     case "return_stock":
       return await rpc("submit_workflow_request", {
         _kind: "return", _salesman: op.payload._salesman,

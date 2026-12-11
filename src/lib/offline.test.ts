@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { enqueueOp, getQueue, isNetworkFailure, removeQueueEntry, replayQueue, setActiveQueueUser } from "./offline";
+import { enqueueOp, getQueue, isNetworkFailure, removeQueueEntry, replayQueue, runOrQueue, setActiveQueueUser } from "./offline";
 const { rpc, insert, getSession } = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), getSession: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert }), rpc, auth: { getSession } } }));
 
@@ -132,15 +132,16 @@ describe("offline queue legacy upgrade", () => {
     window.localStorage.setItem("offline-queue-v1", JSON.stringify([
       { id: "1730000000000-0", userId: "user-a", createdAt: "2026-11-02T00:00:00Z", op: { kind: "deposit", payload: { salesman_id: "s1", amount: 700, note: "old" } } },
       { id: "1730000000000-1", userId: "user-a", createdAt: "2026-11-02T00:01:00Z", op: { kind: "retailer_payment", payload: { retailer_id: "r1", amount: 300 } } },
-      { id: "1730000000000-2", userId: "user-a", createdAt: "2026-11-02T00:02:00Z", op: { kind: "record_sale", payload: { _retailer: "r1", _items: [], _paid: 10 } } },
+      { id: "1730000000000-2", userId: "user-a", createdAt: "2026-11-02T00:02:00Z", op: { kind: "record_sale", payload: { _retailer: "r1", _items: [{ product_id: "p1", qty: 1, unit_price: 100, imeis: [] }], _paid: 10 } } },
     ]));
     const res = await replayQueue("user-a");
     expect(res.synced).toBe(3);
     const calls = rpc.mock.calls.map((c) => [c[0], c[1]]);
     expect(calls[0]).toEqual(["submit_workflow_request", { _kind: "deposit", _salesman: "s1", _payload: { amount: 700, method: "cash", note: "old", date: null }, _reason: "old", _op: expect.any(String) }]);
     expect(calls[1]?.[0]).toBe("record_retailer_payment");
-    expect(calls[2]?.[0]).toBe("record_sale");
-    expect((calls[2]?.[1] as { _discount: number })._discount).toBe(0);
+    // Legacy plain-discount sale upgrades to record_sale_v2 fixed mode.
+    expect(calls[2]?.[0]).toBe("record_sale_v2");
+    expect(calls[2]?.[1]).toMatchObject({ _retailer: "r1", _paid: 10, _discount_mode: "fixed", _discount_value: 0, _exception_id: null });
     expect(getQueue("user-a")).toHaveLength(0);
   });
 });
@@ -185,5 +186,50 @@ describe("offline queue corruption", () => {
     expect(getQueue("user-a")).toHaveLength(1);
     // Legacy source stays intact because the migrated copy could not persist.
     expect(JSON.parse(window.localStorage.getItem("offline-queue-v1") ?? "[]")).toHaveLength(1);
+  });
+});
+
+describe("offline sale (Phase 1)", () => {
+  beforeEach(() => { vi.restoreAllMocks(); window.localStorage.clear(); setActiveQueueUser("user-a"); rpc.mockReset(); getSession.mockReset(); getSession.mockResolvedValue({ data: { session: { user: { id: "user-a" } } } }); rpc.mockResolvedValue({ data: "sale-1", error: null }); });
+  const sale = { kind: "record_sale" as const, payload: { _retailer: "r1", _items: [{ product_id: "p1", qty: 1, unit_price: 15000, imeis: ["356938035643809"] }], _paid: 8000, _discount_mode: "percent" as const, _discount_value: 10, _date: "2026-12-12", _exception_id: "ex1", _discount_approval_id: "da1" } };
+
+  it("queues offline and replays the exact record_sale_v2 payload with the entry id", async () => {
+    const res = await runOrQueue(sale, true, "user-a");
+    expect(res).toEqual({ s: "queued" });
+    expect(rpc).not.toHaveBeenCalled();
+    const entry = getQueue("user-a")[0]!;
+    const replay = await replayQueue("user-a");
+    expect(replay.synced).toBe(1);
+    expect(rpc).toHaveBeenCalledWith("record_sale_v2", { ...sale.payload, _op: entry.id });
+    expect(getQueue("user-a")).toHaveLength(0);
+  });
+
+  it("queues on network failure during the live attempt, same idempotency key", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "Failed to fetch" } });
+    const res = await runOrQueue(sale, false, "user-a");
+    expect(res).toEqual({ s: "queued" });
+    const entry = getQueue("user-a")[0]!;
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ _op: entry.id });
+  });
+
+  it("server rejection is returned, not queued", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "credit limit exceeded" } });
+    const res = await runOrQueue(sale, false, "user-a");
+    expect(res).toEqual({ s: "error", error: "credit limit exceeded" });
+    expect(getQueue("user-a")).toHaveLength(0);
+  });
+
+  it("malformed legacy sale stays visible with error and does not block later entries", async () => {
+    window.localStorage.setItem("offline-queue-v2:user-a", JSON.stringify([
+      { id: "11111111-1111-4111-8111-111111111111", userId: "user-a", createdAt: "2026-12-01T00:00:00Z", attempts: 0, lastError: null, op: { kind: "record_sale", payload: { _retailer: "r1", _items: "broken", _paid: 10, _discount: 5 } } },
+    ]));
+    enqueueOp(pay(50), "user-a");
+    const res = await replayQueue("user-a");
+    expect(res).toEqual({ synced: 1, failed: 1, firstError: expect.stringContaining("নষ্ট অফলাইন বিক্রি") });
+    const q = getQueue("user-a");
+    expect(q).toHaveLength(1);
+    expect(q[0]?.op.kind).toBe("record_sale");
+    expect(q[0]?.attempts).toBe(1);
+    expect(q[0]?.lastError).toContain("নষ্ট অফলাইন বিক্রি");
   });
 });

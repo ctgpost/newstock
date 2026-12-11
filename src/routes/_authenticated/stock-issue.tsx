@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Printer } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useMe, useSalesmen, requireAdmin } from "@/lib/me";
 import { runOrQueue, useOnline } from "@/lib/offline";
 import { useBusiness } from "@/lib/business";
@@ -39,7 +38,11 @@ function StockIssue() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [date, setDate] = useState(todayDhaka());
   const [busy, setBusy] = useState(false);
-  const [lastBatch, setLastBatch] = useState<string | null>(null);
+  // Snapshot of the last submitted issue, for the printable challan. The
+  // final CH- number is only generated when the admin finalizes after SR
+  // confirmation, so this sheet carries the request reference (or an
+  // offline note) instead of a made-up challan number.
+  const [lastChallan, setLastChallan] = useState<{ ref: string | null; offline: boolean; salesmanName: string; date: string; lines: { name: string; qty: number; imeis: string[] }[] } | null>(null);
   const [printDoc, setPrintDoc] = useState<ReactNode | null>(null);
 
   async function submit() {
@@ -49,6 +52,13 @@ function StockIssue() {
       const result = await runOrQueue({ kind: "issue_stock", payload: { _salesman: sid, _items: cart.map((l) => ({ product_id: l.product_id, qty: l.qty, imeis: l.imeis })), _date: date || null } }, !online, me.id);
       if (result.s === "error") { toast.error(result.error); return; }
       toast.success(result.s === "queued" ? t("savedOffline") : "পণ্য বরাদ্দের অনুরোধ পাঠানো হয়েছে। এস আর পণ্য বুঝে পাওয়ার বিষয়টি নিশ্চিত করলে অ্যাডমিন স্টক চূড়ান্ত করবেন।");
+      setLastChallan({
+        ref: result.s === "done" && typeof result.data === "string" ? result.data.slice(0, 8).toUpperCase() : null,
+        offline: result.s === "queued",
+        salesmanName: salesmen.find((x) => x.id === sid)?.full_name ?? "",
+        date: date || todayDhaka(),
+        lines: cart.map((l) => ({ name: l.name, qty: l.qty, imeis: [...l.imeis] })),
+      });
       setCart([]);
       qc.invalidateQueries();
     } finally {
@@ -56,26 +66,36 @@ function StockIssue() {
     }
   }
 
-  async function printChallan() {
-    if (!lastBatch) return;
-    const { data } = await supabase.from("stock_movements").select("qty, imei, products(name)").eq("batch_no", lastBatch).eq("kind", "issue");
-    const rows = (data ?? []).map((m, i) => [i + 1, (m.products as { name: string } | null)?.name ?? "", m.qty, m.imei ?? ""]);
-    const salesmanName = salesmen.find((s) => s.id === sid)?.full_name ?? "";
+  function printChallan() {
+    if (!lastChallan) return;
+    const rows = lastChallan.lines.map((l, i) => [i + 1, l.imeis.length ? `${l.name} — IMEI: ${l.imeis.join(", ")}` : l.name, l.qty]);
+    const total = lastChallan.lines.reduce((sum, l) => sum + l.qty, 0);
+    const refLabel = lastChallan.offline ? t("challanOffline") : `${t("challanPending")}${lastChallan.ref ? ` · Ref ${lastChallan.ref}` : ""}`;
     setPrintDoc(
-      <TableDoc b={business} appName={t("appName")} title={`${t("challan")} · ${lastBatch} · ${salesmanName}`}
-        head={["#", t("products"), t("qty"), "IMEI"]} rows={rows} />,
+      <div>
+        <TableDoc b={business} appName={t("appName")} title={`${t("challan")} · ${lastChallan.salesmanName} · ${lastChallan.date}`}
+          head={["#", t("products"), t("qty")]} rows={rows} />
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 10 }}>
+          <span>{refLabel}</span>
+          <b>{t("totalUnits")}: {total}</b>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 56, fontSize: 12 }}>
+          <div style={{ borderTop: "1px solid #0f172a", paddingTop: 4, width: 170, textAlign: "center" }}>{t("issuedBy")}</div>
+          <div style={{ borderTop: "1px solid #0f172a", paddingTop: 4, width: 170, textAlign: "center" }}>{t("receivedBy")}</div>
+        </div>
+      </div>,
     );
   }
 
   return (
     <div className="space-y-4">
       <PageTitle>{t("stockIssue")}</PageTitle>
-      {lastBatch && (
+      {lastChallan && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success bg-success/10 p-3">
-          <span className="text-sm font-semibold">{t("challan")}: {lastBatch}</span>
+          <span className="text-sm font-semibold">{t("challan")} · {lastChallan.salesmanName} · {lastChallan.offline ? t("challanOffline") : `${t("challanPending")}${lastChallan.ref ? ` · Ref ${lastChallan.ref}` : ""}`}</span>
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" onClick={printChallan}><Printer className="mr-1 h-4 w-4" />{t("print")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setLastBatch(null)}>✕</Button>
+            <Button size="sm" variant="ghost" onClick={() => setLastChallan(null)}>✕</Button>
           </div>
         </div>
       )}

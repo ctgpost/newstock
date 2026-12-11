@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type ApprovalRequest = {
-  id: string; request_type: "stock_issue" | "stock_return" | "cash_deposit";
+  id: string; request_type: "stock_issue" | "stock_return" | "cash_deposit" | "discount";
   salesman_id: string; created_by: string; payload: Record<string, unknown>;
   reason: string; status: string; result_ref: string | null; created_at: string;
   sr_confirmed_by: string | null; sr_confirmed_at: string | null;
@@ -87,11 +87,11 @@ export function ApprovalInbox({ isAdmin, salesmanId }: { isAdmin: boolean; sales
       await Promise.all([qc.invalidateQueries({ queryKey: ["approval-requests"] }), qc.invalidateQueries({ queryKey: ["approval-events"] }), qc.invalidateQueries()]);
     } finally { setBusyId(""); }
   }
-  const label = (type: ApprovalRequest["request_type"]) => type === "stock_issue" ? "পণ্য বরাদ্দ" : type === "stock_return" ? "অবিক্রীত পণ্য ফেরত" : "নগদ জমা";
+  const label = (type: ApprovalRequest["request_type"]) => type === "stock_issue" ? "পণ্য বরাদ্দ" : type === "stock_return" ? "অবিক্রীত পণ্য ফেরত" : type === "discount" ? "ছাড় / সর্বনিম্ন দামের নিচে বিক্রির অনুমোদন" : "নগদ জমা";
   const statusLabel = (status: string, type: ApprovalRequest["request_type"]) => {
     if (status === "pending_sr") return type === "stock_issue" ? "এস আর-এর পণ্য গ্রহণ নিশ্চিতকরণ বাকি" : "এস আর-এর হস্তান্তর নিশ্চিতকরণ বাকি";
     if (status === "awaiting_admin_finalize") return "এস আর গ্রহণ নিশ্চিত করেছেন — অ্যাডমিনের চূড়ান্তকরণ বাকি";
-    return ({ pending_admin: "অ্যাডমিনের অনুমোদনের অপেক্ষায়", completed: "সম্পন্ন", rejected: "প্রত্যাখ্যাত" } as Record<string, string>)[status] ?? status;
+    return ({ pending_admin: "অ্যাডমিনের অনুমোদনের অপেক্ষায়", approved: "অনুমোদিত — বিক্রিতে ব্যবহারের অপেক্ষায়", consumed: "অনুমোদন ব্যবহৃত হয়েছে", completed: "সম্পন্ন", rejected: "প্রত্যাখ্যাত" } as Record<string, string>)[status] ?? status;
   };
   if (isLoading) return <section className="rounded-xl border p-4 text-sm text-muted-foreground">অনুমোদন ও জমার অনুরোধ লোড হচ্ছে…</section>;
   if (requestsError) return <section role="alert" className="rounded-xl border border-destructive/30 p-4 text-sm"><p className="text-destructive">অনুরোধের তালিকা আনা যায়নি: {(requestsErrorValue as Error).message}</p></section>;
@@ -123,7 +123,19 @@ export function ApprovalInbox({ isAdmin, salesmanId }: { isAdmin: boolean; sales
           <span>অনুরোধের সময়: {dateTime(r.created_at)}</span>
           <span>অনুরোধ ID: {r.id}</span>
         </div>
-        {r.request_type === "cash_deposit" ? (
+        {r.request_type === "discount" ? (
+          <div className="rounded-md bg-muted/50 p-3">
+            <p className="text-xs font-semibold text-muted-foreground">ছাড়ের বিবরণ / Discount details</p>
+            <div className="mt-1 grid gap-1 sm:grid-cols-2">
+              <p className="text-sm">মোট (ছাড়ের আগে): <b>{money(Number(payload["gross"] ?? 0))}</b></p>
+              <p className="text-sm">ছাড়: <b>{money(Number(payload["discount_amount"] ?? 0))}</b>{Number(payload["gross"] ?? 0) > 0 ? ` (${(Number(payload["discount_amount"] ?? 0) / Number(payload["gross"]) * 100).toFixed(1)}%)` : ""}</p>
+              <p className="text-sm">পরিশোধিত: {money(Number(payload["paid"] ?? 0))}</p>
+              <p className="text-sm">তারিখ: {String(payload["date"] ?? "—")}</p>
+              {payload["below_min_price"] === true && <p className="text-sm font-semibold text-destructive">সর্বনিম্ন দামের নিচে বিক্রি / Below minimum price</p>}
+            </div>
+            {knownItems.length > 0 && <div className="mt-2 space-y-1">{knownItems.map(({ item, name, qty, unitPrice }, index) => <p key={item.product_id ?? index} className="text-xs text-muted-foreground">{index + 1}. {name} · {qty} পিস · একক {money(unitPrice)}{Array.isArray(item.imeis) && item.imeis.length > 0 ? ` · IMEI: ${item.imeis.join(", ")}` : ""}</p>)}</div>}
+          </div>
+        ) : r.request_type === "cash_deposit" ? (
           <div className="rounded-md bg-muted/50 p-3">
             <p className="text-xs font-semibold text-muted-foreground">নগদ জমার বিবরণ</p>
             <div className="mt-1 grid gap-1 sm:grid-cols-2">

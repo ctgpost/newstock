@@ -55,6 +55,42 @@ function Signatures({ left, right }: { left: string; right: string }) {
 
 export type ReceiptItem = { name: string; qty: number; unit_price: number; imeis: string[] };
 
+/** Normalizes a Bangladeshi mobile number for wa.me / sms: links. */
+export function normalizeBdPhone(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (/^01[3-9]\d{8}$/.test(digits)) return `88${digits}`;
+  if (/^8801[3-9]\d{8}$/.test(digits)) return digits;
+  return digits.length >= 10 ? digits : null;
+}
+
+/**
+ * WhatsApp / SMS share buttons for a sale invoice (no gateway, no keys —
+ * plain deep links). Render OUTSIDE PrintSheet: the print sheet is
+ * display:none on screen, so buttons inside it would never be clickable
+ * and would print on paper.
+ */
+export function InvoiceShareButtons({ phone, retailerName, docNo, date, total, paid }: {
+  phone?: string | null | undefined; retailerName: string; docNo?: string | undefined;
+  date: string; total: number; paid: number;
+}) {
+  const normalized = phone ? normalizeBdPhone(phone) : null;
+  if (!normalized) return null;
+  const text = [
+    `আসসালামু আলাইকুম, ${retailerName}।`,
+    `আপনার ক্রয়ের হিসাব${docNo ? ` (ইনভয়েস ${docNo})` : ""} — তারিখ: ${new Date(date).toLocaleDateString("bn-BD", { timeZone: "Asia/Dhaka" })}`,
+    `মোট: ${money(total)} · পরিশোধিত: ${money(paid)} · বাকি: ${money(total - paid)}`,
+    "ধন্যবাদ।",
+  ].join("\n");
+  const encoded = encodeURIComponent(text);
+  const cls = "inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-semibold hover:bg-muted";
+  return (
+    <span className="inline-flex flex-wrap gap-2">
+      <a className={cls} href={`https://wa.me/${normalized}?text=${encoded}`} target="_blank" rel="noreferrer">WhatsApp-এ পাঠান</a>
+      <a className={cls} href={`sms:+${normalized}?&body=${encoded}`}>SMS পাঠান</a>
+    </span>
+  );
+}
+
 /** Business-standard sales invoice / receipt for a retailer sale. */
 export function SaleReceiptDoc({
   b, appName, saleId, docNo, date, retailerName, retailerMeta, items, total, paid, discount,

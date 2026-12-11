@@ -74,6 +74,9 @@ export type Product = {
   // Owner-only: the database returns NULL cost_price to non-admins (0028),
   // and direct table reads of the column are revoked for every API role.
   cost_price: number | null;
+  // Owner-set floor price (0029); null = no floor. Below-floor SR sales
+  // need an approved discount approval, enforced in record_sale_v2.
+  min_price: number | null;
   is_smartphone: boolean; stock_qty: number; low_stock_threshold: number;
   brand_id: string | null; model_id: string | null; created_at: string;
 };
@@ -84,7 +87,7 @@ export function useProducts() {
     queryFn: async (): Promise<Product[]> => {
       const { data, error } = await rpc<Product[]>("products_for_caller");
       if (error) throw new Error(error.message);
-      return (data ?? []).map((p) => ({ ...p, price: Number(p.price), cost_price: p.cost_price === null ? null : Number(p.cost_price) }));
+      return (data ?? []).map((p) => ({ ...p, price: Number(p.price), cost_price: p.cost_price === null ? null : Number(p.cost_price), min_price: p.min_price == null ? null : Number(p.min_price) }));
     },
   });
 }

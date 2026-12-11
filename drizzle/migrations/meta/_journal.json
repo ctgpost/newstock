@@ -197,6 +197,13 @@
       "when": 1794480400000,
       "tag": "0027_audit_security_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794480500000,
+      "tag": "0028_cost_and_backup_coverage",
+      "breakpoints": true
     }
   ]
 }

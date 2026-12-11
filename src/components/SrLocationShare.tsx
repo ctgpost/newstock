@@ -5,7 +5,19 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
+async function clearStoredLocation(salesmanId: string) {
+  // Stop sharing first (always works), then try to erase the stored
+  // coordinates. latitude/longitude are NOT NULL in migration 0020, so the
+  // erase only takes effect once a migration drops that constraint (or
+  // adds a DELETE policy); until then it fails harmlessly on its own.
+  await supabase.from("sr_locations").update({ is_sharing: false, accuracy: null, speed: null, heading: null, updated_at: new Date().toISOString() }).eq("salesman_id", salesmanId);
+  await supabase.from("sr_locations").update({ latitude: null, longitude: null } as never).eq("salesman_id", salesmanId);
+}
+
 export function SrLocationShare({ salesmanId }: { salesmanId: string }) {
+  // Consent is per-user: another SR logging in on this device must give
+  // their own consent before any auto-share starts.
+  const consentKey = `sr-location-sharing-consent:${salesmanId}`;
   const qc = useQueryClient();
   const watchId = useRef<number | null>(null);
   const lastSentAt = useRef(0);
@@ -33,9 +45,10 @@ export function SrLocationShare({ salesmanId }: { salesmanId: string }) {
   function stop() {
     if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
     watchId.current = null;
-    try { localStorage.removeItem("sr-location-sharing-consent"); } catch { /* storage may be unavailable */ }
+    try { localStorage.removeItem(consentKey); localStorage.removeItem("sr-location-sharing-consent"); } catch { /* storage may be unavailable */ }
     setSharing(false);
-    void supabase.from("sr_locations").update({ is_sharing: false, updated_at: new Date().toISOString() }).eq("salesman_id", salesmanId);
+    setLastPoint(null);
+    void clearStoredLocation(salesmanId);
     toast.success("লোকেশন শেয়ারিং বন্ধ হয়েছে");
   }
 
@@ -43,7 +56,7 @@ export function SrLocationShare({ salesmanId }: { salesmanId: string }) {
     if (!navigator.geolocation) { toast.error("এই ডিভাইসে Location সাপোর্ট নেই"); return; }
     if (!window.isSecureContext) { toast.error("Location ব্যবহারের জন্য HTTPS প্রয়োজন"); return; }
     setBusy(true);
-    try { localStorage.setItem("sr-location-sharing-consent", "true"); } catch { /* sharing still works without storage */ }
+    try { localStorage.setItem(consentKey, "true"); } catch { /* sharing still works without storage */ }
     const onPosition = async (position: GeolocationPosition) => {
       if (Date.now() - lastSentAt.current < 12000) return;
       lastSentAt.current = Date.now();
@@ -68,8 +81,8 @@ export function SrLocationShare({ salesmanId }: { salesmanId: string }) {
       (error) => {
         setBusy(false);
         setSharing(false);
-        try { localStorage.removeItem("sr-location-sharing-consent"); } catch { /* storage may be unavailable */ }
-        void supabase.from("sr_locations").update({ is_sharing: false, updated_at: new Date().toISOString() }).eq("salesman_id", salesmanId);
+        try { localStorage.removeItem(consentKey); } catch { /* storage may be unavailable */ }
+        void clearStoredLocation(salesmanId);
         const message = error.code === 1 ? "Location permission অনুমোদন করুন" : error.code === 2 ? "বর্তমান লোকেশন পাওয়া যায়নি" : "Location পেতে সময় শেষ হয়েছে";
         toast.error(message);
       },
@@ -82,7 +95,7 @@ export function SrLocationShare({ salesmanId }: { salesmanId: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     let optedIn = false;
-    try { optedIn = localStorage.getItem("sr-location-sharing-consent") === "true"; } catch { /* storage may be unavailable */ }
+    try { optedIn = localStorage.getItem(consentKey) === "true"; } catch { /* storage may be unavailable */ }
     if (permission === "granted" && optedIn && !sharing && watchId.current === null) void start();
   }, [permission]);
 

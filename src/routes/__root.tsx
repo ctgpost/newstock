@@ -128,6 +128,20 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const SUPABASE_CONFIGURED = Boolean(import.meta.env["VITE_SUPABASE_URL"] && import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]);
+
+function ConfigErrorScreen() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-xl font-semibold text-foreground">সেটআপ সম্পূর্ণ হয়নি</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Supabase সংযোগের তথ্য পাওয়া যায়নি, তাই অ্যাপ চালু করা যাচ্ছে না। Lovable Cloud-এ Supabase connect করে (VITE_SUPABASE_URL ও VITE_SUPABASE_PUBLISHABLE_KEY সেট করে) আবার deploy করুন।</p>
+        <button onClick={() => window.location.reload()} className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">আবার চেষ্টা করুন</button>
+      </div>
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
@@ -141,6 +155,7 @@ function RootComponent() {
   }, []);
 
   useEffect(() => {
+    if (!SUPABASE_CONFIGURED) return;
     clearLegacySharedCache();
     let activeUserId: string | null = null;
     let stopPersist: (() => void) | null = null;
@@ -188,6 +203,7 @@ function RootComponent() {
   }, [queryClient]);
 
   useEffect(() => {
+    if (!SUPABASE_CONFIGURED) return;
     let live = true;
     if (online) {
       setFirstOpenBlocked(false);
@@ -200,7 +216,7 @@ function RootComponent() {
   }, [online]);
 
   useEffect(() => {
-    if (!online) return;
+    if (!online || !SUPABASE_CONFIGURED) return;
     // Connection is back: push any entries saved while offline.
     void (async () => {
       const { data } = await supabase.auth.getSession();
@@ -214,6 +230,7 @@ function RootComponent() {
   }, [online, queryClient]);
 
   useEffect(() => {
+    if (!SUPABASE_CONFIGURED) return;
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
@@ -223,6 +240,7 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
+  if (!SUPABASE_CONFIGURED) return <ConfigErrorScreen />;
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

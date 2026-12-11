@@ -238,6 +238,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
     const s = localStorage.getItem("lang");
     if (s === "en" || s === "bn") setLangState(s);
   }, []);
+  // Keep <html lang> in sync for screen readers / browser translation.
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = (l: Lang) => {
     setLangState(l);
     localStorage.setItem("lang", l);

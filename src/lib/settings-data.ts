@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const BUSINESS_TABLES = ["products", "retailers", "imei_units", "sales", "stock_movements", "retailer_payments", "deposits", "dealer_blocks", "dealer_risk_assessments", "suppliers", "purchases", "supplier_payments", "expenses", "retailer_returns"] as const;
+export const BUSINESS_TABLES = ["products", "retailers", "imei_units", "sales", "stock_movements", "retailer_payments", "deposits", "dealer_blocks", "dealer_risk_assessments", "suppliers", "purchases", "supplier_payments", "expenses", "retailer_returns", "product_brands", "product_models", "business_profile", "approval_requests", "approval_events", "credit_limit_exceptions", "credit_limit_exception_events", "dealer_ai_access"] as const;
 export const RESET_PHRASE = "RESET FIROZA";
 export const RESTORE_PHRASE = "RESTORE FIROZA";
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -18,6 +18,14 @@ export const backupSchema = z.object({
     suppliers: z.array(row).default([]), purchases: z.array(row).default([]),
     supplier_payments: z.array(row).default([]), expenses: z.array(row).default([]),
     retailer_returns: z.array(row).default([]),
+    // Added in 0028 (catalog, letterhead, workflow tables); defaulted so
+    // older 14-table backups still parse.
+    product_brands: z.array(row).default([]), product_models: z.array(row).default([]),
+    business_profile: z.array(row).default([]),
+    approval_requests: z.array(row).default([]), approval_events: z.array(row).default([]),
+    credit_limit_exceptions: z.array(row).default([]),
+    credit_limit_exception_events: z.array(row).default([]),
+    dealer_ai_access: z.array(row).default([]),
   }).strict(),
 }).strict();
 export type BusinessBackup = z.infer<typeof backupSchema>;

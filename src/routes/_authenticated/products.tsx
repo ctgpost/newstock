@@ -260,13 +260,14 @@ function Products() {
       <SearchHistoryBar value={search} onChange={setSearch} historyKey="products" placeholder="Search product, brand or model…"><Select value={filterBrand} onValueChange={setFilterBrand}><SelectTrigger className="w-[160px]"><SelectValue placeholder="Brand"/></SelectTrigger><SelectContent><SelectItem value="all">All brands</SelectItem>{brands.map(b=><SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select><Select value={stockFilter} onValueChange={setStockFilter}><SelectTrigger className="w-[150px]"><SelectValue placeholder="Stock"/></SelectTrigger><SelectContent><SelectItem value="all">All stock</SelectItem><SelectItem value="in">In stock</SelectItem><SelectItem value="out">Out of stock</SelectItem></SelectContent></Select></SearchHistoryBar>
       <form onSubmit={add} onDoubleClick={() => setAdvancedAdd((v) => !v)} onTouchEnd={() => { const now = Date.now(); if (now - lastAddTap.current < 450) setAdvancedAdd((v) => !v); lastAddTap.current = now; }} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-4">
         <BrandModelFields brandId={brandId} modelId={modelId} onBrandChange={setBrandId} onModelChange={setModelId} allowManage manageVisible={advancedAdd} />
-        <Input required type="number" min={0} step="0.01" placeholder={t("price")} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
+        <div className="space-y-1"><Label htmlFor="product-price">{t("price")}</Label><Input id="product-price" required type="number" min={0} step="0.01" placeholder={t("price")} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></div>
         <Button disabled={adding || !brandId || !modelId || !f.price}>{t("add")}</Button>
+        <Button type="button" variant="outline" aria-expanded={advancedAdd} onClick={() => setAdvancedAdd((v) => !v)}>{advancedAdd ? "অতিরিক্ত অপশন লুকান" : "অতিরিক্ত অপশন দেখান"}</Button>
         {advancedAdd && <>
           <label className="flex items-center gap-2 text-sm"><Switch checked={f.is_smartphone} onCheckedChange={(v) => setF({ ...f, is_smartphone: v })} />{f.is_smartphone ? t("smartphone") : t("buttonPhone")}</label>
-          {!f.is_smartphone && <Input type="number" min={0} step={1} placeholder={t("stock")} value={f.stock_qty} onChange={(e) => setF({ ...f, stock_qty: e.target.value })} />}
+          {!f.is_smartphone && <div className="space-y-1"><Label htmlFor="product-stock">{t("stock")}</Label><Input id="product-stock" type="number" min={0} step={1} placeholder={t("stock")} value={f.stock_qty} onChange={(e) => setF({ ...f, stock_qty: e.target.value })} /></div>}
         </>}
-        <p className="text-xs text-muted-foreground md:col-span-4">{advancedAdd ? "অতিরিক্ত অপশন দেখানো হচ্ছে — লুকাতে আবার ডাবল ট্যাপ/ক্লিক করুন।" : "প্রাথমিকভাবে শুধু ব্র্যান্ড, মডেল ও দাম। ব্র্যান্ড/মডেল যোগ, রিনেম বা ডিলিটসহ অতিরিক্ত অপশন দেখতে এই ফর্মে ডাবল ট্যাপ/ক্লিক করুন।"}</p>
+        <p className="text-xs text-muted-foreground md:col-span-4">{advancedAdd ? "অতিরিক্ত অপশন দেখানো হচ্ছে — লুকাতে বোতাম চাপুন বা ডাবল ট্যাপ/ক্লিক করুন।" : "প্রাথমিকভাবে শুধু ব্র্যান্ড, মডেল ও দাম। ব্র্যান্ড/মডেল যোগ, রিনেম বা ডিলিটসহ অতিরিক্ত অপশন দেখতে ‘অতিরিক্ত অপশন দেখান’ বোতাম চাপুন (অথবা ফর্মে ডাবল ট্যাপ/ক্লিক করুন)।"}</p>
       </form>
       <div className="grid gap-3 md:grid-cols-2">
         {filteredProducts.map((p) => {
@@ -309,7 +310,7 @@ function Products() {
       <Dialog open={!!imeiFor} onOpenChange={(o) => !o && setImeiFor(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>{t("addImei")}</DialogTitle></DialogHeader>
-          <Label>{t("imeiList")}</Label>
+          <Label htmlFor="product-imei-list">{t("imeiList")}</Label>
           <p className="text-xs text-muted-foreground">বারকোড স্ক্যান করুন অথবা IMEI হাতে লিখুন। প্রতিটি IMEI ১৫ সংখ্যার ও checksum-valid হতে হবে।</p>
           <ImeiScanner validate={async (imei) => {
             const current = imeiTextRef.current.split(/[\s,]+/).map((value) => value.trim()).filter(Boolean);
@@ -321,8 +322,8 @@ function Products() {
             });
             return { ok: true, message: "Added to product IMEI list" };
           }} />
-          <Textarea rows={6} value={imeiText} onChange={(e) => setImeiText(e.target.value)} placeholder="এক লাইনে একটি IMEI অথবা কমা দিয়ে আলাদা করুন" />
-          <div className="space-y-1"><Label>{t("costPrice")}</Label><Input type="number" min={0.01} step="0.01" value={imeiCost} onChange={(e) => setImeiCost(e.target.value)} /></div>
+          <Textarea id="product-imei-list" rows={6} value={imeiText} onChange={(e) => setImeiText(e.target.value)} placeholder="এক লাইনে একটি IMEI অথবা কমা দিয়ে আলাদা করুন" />
+          <div className="space-y-1"><Label htmlFor="product-imei-cost">{t("costPrice")}</Label><Input id="product-imei-cost" type="number" min={0.01} step="0.01" value={imeiCost} onChange={(e) => setImeiCost(e.target.value)} /></div>
           <Button disabled={savingImeis} onClick={saveImeis}>{t("save")}</Button>
         </DialogContent>
       </Dialog>

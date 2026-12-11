@@ -48,7 +48,7 @@ type ExcelSheet = { name: string; rows: Cell[][] };
 
 /** Excel sheet names: max 31 chars, none of []:*?/\ and never blank. */
 export function sanitizeSheetName(name: string): string {
-  return name.replace(/[\[\]:*?/\\]/g, " ").trim().slice(0, 31).trim() || "Sheet";
+  return name.replace(/[[\]:*?/\\]/g, " ").trim().slice(0, 31).trim() || "Sheet";
 }
 
 /** Creates a real multi-sheet Excel 2003 XML workbook (opens directly in Excel). */

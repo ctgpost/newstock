@@ -69,13 +69,22 @@ export function useSalesmen() {
   });
 }
 
+export type Product = {
+  id: string; name: string; model: string | null; price: number;
+  // Owner-only: the database returns NULL cost_price to non-admins (0028),
+  // and direct table reads of the column are revoked for every API role.
+  cost_price: number | null;
+  is_smartphone: boolean; stock_qty: number; low_stock_threshold: number;
+  brand_id: string | null; model_id: string | null; created_at: string;
+};
+
 export function useProducts() {
   return useQuery({
     queryKey: ["products"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("*").order("name");
-      if (error) throw error;
-      return data;
+    queryFn: async (): Promise<Product[]> => {
+      const { data, error } = await rpc<Product[]>("products_for_caller");
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((p) => ({ ...p, price: Number(p.price), cost_price: p.cost_price === null ? null : Number(p.cost_price) }));
     },
   });
 }

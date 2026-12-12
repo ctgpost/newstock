@@ -239,6 +239,13 @@
       "when": 1797071002815,
       "tag": "0033_fk_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797071430635,
+      "tag": "0034_fix_dashboard_insights",
+      "breakpoints": true
     }
   ]
 }

@@ -58,6 +58,15 @@ describe("Dashboard database calculations", () => {
     // warehouse value is now at cost price (10 x 9), with retail value reported separately
     expect(report.warehouseValue).toBe(90);
   });
+  it("SR scope: insights work under column grants and hide cost outputs", async () => {
+    await db.exec(`SET ROLE authenticated; SELECT set_config('app.user','${sr}',false);`);
+    const rows = (await db.query<{ distribution_insights: DashboardInsights }>("SELECT distribution_insights()")).rows;
+    const srReport = rows[0]?.distribution_insights as DashboardInsights;
+    expect(srReport.salesTotal).toBe(360);
+    expect(srReport.warehouseValue).toBeNull();
+    expect(srReport.lowStock).toEqual([]);
+    await db.exec(`RESET ROLE; SELECT set_config('app.user','${owner}',false);`);
+  });
   it("derives collections and cash from sales, payments and deposits", () => {
     expect(report.collected).toBe(170);
     expect(report.cashInHand).toBe(160);

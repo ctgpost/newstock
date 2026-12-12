@@ -4,7 +4,7 @@ import { useMe } from "@/lib/me";
 import { useT, type Key } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Menu, Package, Users, PackageOpen, HandCoins, ShoppingCart, Store, Settings2, ShieldCheck, FileBarChart, MapPin, ScanSearch, Percent, ShieldPlus, Landmark, ArrowLeftRight, Building2, Wallet, CalendarCheck, ClipboardCheck, TrendingDown, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Menu, Package, Users, PackageOpen, HandCoins, ShoppingCart, Store, Settings2, ShieldCheck, FileBarChart, MapPin, ScanSearch, Percent, ShieldPlus, Landmark, ArrowLeftRight, Building2, Wallet, CalendarCheck, ClipboardCheck, TrendingDown, Search, Tags, CircleHelp, FileUp, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useBusiness } from "@/lib/business";
 import { useOnline, usePendingSyncCount } from "@/lib/offline";
@@ -41,6 +41,10 @@ const navIcon: Partial<Record<Key, LucideIcon>> = {
   bank: Wallet,
   attendance: CalendarCheck,
   priceProtection: TrendingDown,
+  globalSearch: Search,
+  labelPrint: Tags,
+  help: CircleHelp,
+  excelImport: FileUp,
 };
 
 export const Route = createFileRoute("/_authenticated")({
@@ -73,6 +77,13 @@ const adminNav: { to: string; k: Key }[] = [
   { to: "/bank", k: "bank" },
   { to: "/attendance", k: "attendance" },
   { to: "/price-protection", k: "priceProtection" },
+  { to: "/due-ageing", k: "dueAgeing" },
+  { to: "/emi", k: "emi" },
+  { to: "/service", k: "service" },
+  { to: "/search", k: "globalSearch" },
+  { to: "/labels", k: "labelPrint" },
+  { to: "/import", k: "excelImport" },
+  { to: "/help", k: "help" },
   { to: "/settings", k: "settings" },
   { to: "/user-access", k: "userAccess" },
 ];
@@ -88,8 +99,14 @@ const salesNav: { to: string; k: Key }[] = [
   { to: "/visits", k: "visits" },
   { to: "/attendance", k: "attendance" },
   { to: "/branches", k: "branches" },
+  { to: "/due-ageing", k: "dueAgeing" },
+  { to: "/emi", k: "emi" },
+  { to: "/service", k: "service" },
   { to: "/settlement", k: "settlement" },
   { to: "/reports", k: "reports" },
+  { to: "/search", k: "globalSearch" },
+  { to: "/labels", k: "labelPrint" },
+  { to: "/help", k: "help" },
   { to: "/settings", k: "settings" },
 ];
 

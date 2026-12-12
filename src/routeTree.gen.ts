@@ -18,7 +18,12 @@ import { Route as AuthenticatedBranchesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedChequesRouteImport } from './routes/_authenticated/cheques'
 import { Route as AuthenticatedCommissionRouteImport } from './routes/_authenticated/commission'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDueAgeingRouteImport } from './routes/_authenticated/due-ageing'
+import { Route as AuthenticatedEmiRouteImport } from './routes/_authenticated/emi'
+import { Route as AuthenticatedHelpRouteImport } from './routes/_authenticated/help'
 import { Route as AuthenticatedImeiSearchRouteImport } from './routes/_authenticated/imei-search'
+import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
+import { Route as AuthenticatedLabelsRouteImport } from './routes/_authenticated/labels'
 import { Route as AuthenticatedPriceProtectionRouteImport } from './routes/_authenticated/price-protection'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
 import { Route as AuthenticatedPurchasesRouteImport } from './routes/_authenticated/purchases'
@@ -26,6 +31,8 @@ import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedRetailersRouteImport } from './routes/_authenticated/retailers'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedSalesmenRouteImport } from './routes/_authenticated/salesmen'
+import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
+import { Route as AuthenticatedServiceRouteImport } from './routes/_authenticated/service'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSettlementRouteImport } from './routes/_authenticated/settlement'
 import { Route as AuthenticatedSrLocationsRouteImport } from './routes/_authenticated/sr-locations'
@@ -80,9 +87,34 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDueAgeingRoute = AuthenticatedDueAgeingRouteImport.update({
+  id: '/due-ageing',
+  path: '/due-ageing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEmiRoute = AuthenticatedEmiRouteImport.update({
+  id: '/emi',
+  path: '/emi',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHelpRoute = AuthenticatedHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedImeiSearchRoute = AuthenticatedImeiSearchRouteImport.update({
   id: '/imei-search',
   path: '/imei-search',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedImportRoute = AuthenticatedImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLabelsRoute = AuthenticatedLabelsRouteImport.update({
+  id: '/labels',
+  path: '/labels',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPriceProtectionRoute =
@@ -119,6 +151,16 @@ const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
 const AuthenticatedSalesmenRoute = AuthenticatedSalesmenRouteImport.update({
   id: '/salesmen',
   path: '/salesmen',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedServiceRoute = AuthenticatedServiceRouteImport.update({
+  id: '/service',
+  path: '/service',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -178,7 +220,12 @@ export interface FileRoutesByFullPath {
   '/cheques': typeof AuthenticatedChequesRoute
   '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/due-ageing': typeof AuthenticatedDueAgeingRoute
+  '/emi': typeof AuthenticatedEmiRoute
+  '/help': typeof AuthenticatedHelpRoute
   '/imei-search': typeof AuthenticatedImeiSearchRoute
+  '/import': typeof AuthenticatedImportRoute
+  '/labels': typeof AuthenticatedLabelsRoute
   '/price-protection': typeof AuthenticatedPriceProtectionRoute
   '/products': typeof AuthenticatedProductsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
@@ -186,6 +233,8 @@ export interface FileRoutesByFullPath {
   '/retailers': typeof AuthenticatedRetailersRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/salesmen': typeof AuthenticatedSalesmenRoute
+  '/search': typeof AuthenticatedSearchRoute
+  '/service': typeof AuthenticatedServiceRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/settlement': typeof AuthenticatedSettlementRoute
   '/sr-locations': typeof AuthenticatedSrLocationsRoute
@@ -205,7 +254,12 @@ export interface FileRoutesByTo {
   '/cheques': typeof AuthenticatedChequesRoute
   '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/due-ageing': typeof AuthenticatedDueAgeingRoute
+  '/emi': typeof AuthenticatedEmiRoute
+  '/help': typeof AuthenticatedHelpRoute
   '/imei-search': typeof AuthenticatedImeiSearchRoute
+  '/import': typeof AuthenticatedImportRoute
+  '/labels': typeof AuthenticatedLabelsRoute
   '/price-protection': typeof AuthenticatedPriceProtectionRoute
   '/products': typeof AuthenticatedProductsRoute
   '/purchases': typeof AuthenticatedPurchasesRoute
@@ -213,6 +267,8 @@ export interface FileRoutesByTo {
   '/retailers': typeof AuthenticatedRetailersRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/salesmen': typeof AuthenticatedSalesmenRoute
+  '/search': typeof AuthenticatedSearchRoute
+  '/service': typeof AuthenticatedServiceRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/settlement': typeof AuthenticatedSettlementRoute
   '/sr-locations': typeof AuthenticatedSrLocationsRoute
@@ -234,7 +290,12 @@ export interface FileRoutesById {
   '/_authenticated/cheques': typeof AuthenticatedChequesRoute
   '/_authenticated/commission': typeof AuthenticatedCommissionRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/due-ageing': typeof AuthenticatedDueAgeingRoute
+  '/_authenticated/emi': typeof AuthenticatedEmiRoute
+  '/_authenticated/help': typeof AuthenticatedHelpRoute
   '/_authenticated/imei-search': typeof AuthenticatedImeiSearchRoute
+  '/_authenticated/import': typeof AuthenticatedImportRoute
+  '/_authenticated/labels': typeof AuthenticatedLabelsRoute
   '/_authenticated/price-protection': typeof AuthenticatedPriceProtectionRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
   '/_authenticated/purchases': typeof AuthenticatedPurchasesRoute
@@ -242,6 +303,8 @@ export interface FileRoutesById {
   '/_authenticated/retailers': typeof AuthenticatedRetailersRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/salesmen': typeof AuthenticatedSalesmenRoute
+  '/_authenticated/search': typeof AuthenticatedSearchRoute
+  '/_authenticated/service': typeof AuthenticatedServiceRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/settlement': typeof AuthenticatedSettlementRoute
   '/_authenticated/sr-locations': typeof AuthenticatedSrLocationsRoute
@@ -263,7 +326,12 @@ export interface FileRouteTypes {
     | '/cheques'
     | '/commission'
     | '/dashboard'
+    | '/due-ageing'
+    | '/emi'
+    | '/help'
     | '/imei-search'
+    | '/import'
+    | '/labels'
     | '/price-protection'
     | '/products'
     | '/purchases'
@@ -271,6 +339,8 @@ export interface FileRouteTypes {
     | '/retailers'
     | '/sales'
     | '/salesmen'
+    | '/search'
+    | '/service'
     | '/settings'
     | '/settlement'
     | '/sr-locations'
@@ -290,7 +360,12 @@ export interface FileRouteTypes {
     | '/cheques'
     | '/commission'
     | '/dashboard'
+    | '/due-ageing'
+    | '/emi'
+    | '/help'
     | '/imei-search'
+    | '/import'
+    | '/labels'
     | '/price-protection'
     | '/products'
     | '/purchases'
@@ -298,6 +373,8 @@ export interface FileRouteTypes {
     | '/retailers'
     | '/sales'
     | '/salesmen'
+    | '/search'
+    | '/service'
     | '/settings'
     | '/settlement'
     | '/sr-locations'
@@ -318,7 +395,12 @@ export interface FileRouteTypes {
     | '/_authenticated/cheques'
     | '/_authenticated/commission'
     | '/_authenticated/dashboard'
+    | '/_authenticated/due-ageing'
+    | '/_authenticated/emi'
+    | '/_authenticated/help'
     | '/_authenticated/imei-search'
+    | '/_authenticated/import'
+    | '/_authenticated/labels'
     | '/_authenticated/price-protection'
     | '/_authenticated/products'
     | '/_authenticated/purchases'
@@ -326,6 +408,8 @@ export interface FileRouteTypes {
     | '/_authenticated/retailers'
     | '/_authenticated/sales'
     | '/_authenticated/salesmen'
+    | '/_authenticated/search'
+    | '/_authenticated/service'
     | '/_authenticated/settings'
     | '/_authenticated/settlement'
     | '/_authenticated/sr-locations'
@@ -409,11 +493,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/due-ageing': {
+      id: '/_authenticated/due-ageing'
+      path: '/due-ageing'
+      fullPath: '/due-ageing'
+      preLoaderRoute: typeof AuthenticatedDueAgeingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/emi': {
+      id: '/_authenticated/emi'
+      path: '/emi'
+      fullPath: '/emi'
+      preLoaderRoute: typeof AuthenticatedEmiRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/help': {
+      id: '/_authenticated/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof AuthenticatedHelpRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/imei-search': {
       id: '/_authenticated/imei-search'
       path: '/imei-search'
       fullPath: '/imei-search'
       preLoaderRoute: typeof AuthenticatedImeiSearchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/import': {
+      id: '/_authenticated/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AuthenticatedImportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/labels': {
+      id: '/_authenticated/labels'
+      path: '/labels'
+      fullPath: '/labels'
+      preLoaderRoute: typeof AuthenticatedLabelsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/price-protection': {
@@ -463,6 +582,20 @@ declare module '@tanstack/react-router' {
       path: '/salesmen'
       fullPath: '/salesmen'
       preLoaderRoute: typeof AuthenticatedSalesmenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/search': {
+      id: '/_authenticated/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthenticatedSearchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/service': {
+      id: '/_authenticated/service'
+      path: '/service'
+      fullPath: '/service'
+      preLoaderRoute: typeof AuthenticatedServiceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -538,7 +671,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChequesRoute: typeof AuthenticatedChequesRoute
   AuthenticatedCommissionRoute: typeof AuthenticatedCommissionRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDueAgeingRoute: typeof AuthenticatedDueAgeingRoute
+  AuthenticatedEmiRoute: typeof AuthenticatedEmiRoute
+  AuthenticatedHelpRoute: typeof AuthenticatedHelpRoute
   AuthenticatedImeiSearchRoute: typeof AuthenticatedImeiSearchRoute
+  AuthenticatedImportRoute: typeof AuthenticatedImportRoute
+  AuthenticatedLabelsRoute: typeof AuthenticatedLabelsRoute
   AuthenticatedPriceProtectionRoute: typeof AuthenticatedPriceProtectionRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
   AuthenticatedPurchasesRoute: typeof AuthenticatedPurchasesRoute
@@ -546,6 +684,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRetailersRoute: typeof AuthenticatedRetailersRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedSalesmenRoute: typeof AuthenticatedSalesmenRoute
+  AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
+  AuthenticatedServiceRoute: typeof AuthenticatedServiceRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSettlementRoute: typeof AuthenticatedSettlementRoute
   AuthenticatedSrLocationsRoute: typeof AuthenticatedSrLocationsRoute
@@ -563,7 +703,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChequesRoute: AuthenticatedChequesRoute,
   AuthenticatedCommissionRoute: AuthenticatedCommissionRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDueAgeingRoute: AuthenticatedDueAgeingRoute,
+  AuthenticatedEmiRoute: AuthenticatedEmiRoute,
+  AuthenticatedHelpRoute: AuthenticatedHelpRoute,
   AuthenticatedImeiSearchRoute: AuthenticatedImeiSearchRoute,
+  AuthenticatedImportRoute: AuthenticatedImportRoute,
+  AuthenticatedLabelsRoute: AuthenticatedLabelsRoute,
   AuthenticatedPriceProtectionRoute: AuthenticatedPriceProtectionRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
   AuthenticatedPurchasesRoute: AuthenticatedPurchasesRoute,
@@ -571,6 +716,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRetailersRoute: AuthenticatedRetailersRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedSalesmenRoute: AuthenticatedSalesmenRoute,
+  AuthenticatedSearchRoute: AuthenticatedSearchRoute,
+  AuthenticatedServiceRoute: AuthenticatedServiceRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSettlementRoute: AuthenticatedSettlementRoute,
   AuthenticatedSrLocationsRoute: AuthenticatedSrLocationsRoute,

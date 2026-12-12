@@ -225,6 +225,13 @@
       "when": 1794480700000,
       "tag": "0031_phase3_features",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794480800000,
+      "tag": "0032_phase4_features",
+      "breakpoints": true
     }
   ]
 }

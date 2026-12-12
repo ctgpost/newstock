@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const BUSINESS_TABLES = ["products", "retailers", "imei_units", "sales", "stock_movements", "retailer_payments", "deposits", "dealer_blocks", "dealer_risk_assessments", "suppliers", "purchases", "supplier_payments", "expenses", "retailer_returns", "product_brands", "product_models", "business_profile", "approval_requests", "approval_events", "credit_limit_exceptions", "credit_limit_exception_events", "dealer_ai_access", "sr_commission_rules", "sr_targets", "warranty_claims", "cheques", "branches", "bank_accounts", "monthly_closings", "attendance", "retailer_visits", "price_protection_claims"] as const;
+export const BUSINESS_TABLES = ["products", "retailers", "imei_units", "sales", "stock_movements", "retailer_payments", "deposits", "dealer_blocks", "dealer_risk_assessments", "suppliers", "purchases", "supplier_payments", "expenses", "retailer_returns", "product_brands", "product_models", "business_profile", "approval_requests", "approval_events", "credit_limit_exceptions", "credit_limit_exception_events", "dealer_ai_access", "sr_commission_rules", "sr_targets", "warranty_claims", "cheques", "branches", "bank_accounts", "monthly_closings", "attendance", "retailer_visits", "price_protection_claims", "payment_promises", "emi_plans", "emi_installments", "service_jobs", "product_price_history"] as const;
 export const RESET_PHRASE = "RESET FIROZA";
 export const RESTORE_PHRASE = "RESTORE FIROZA";
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -36,6 +36,11 @@ export const backupSchema = z.object({
     monthly_closings: z.array(row).default([]), attendance: z.array(row).default([]),
     retailer_visits: z.array(row).default([]),
     price_protection_claims: z.array(row).default([]),
+    // Added in 0032 (promises, EMI, service jobs, price history);
+    // defaulted so older backups still parse.
+    payment_promises: z.array(row).default([]), emi_plans: z.array(row).default([]),
+    emi_installments: z.array(row).default([]), service_jobs: z.array(row).default([]),
+    product_price_history: z.array(row).default([]),
   }).strict(),
 }).strict();
 export type BusinessBackup = z.infer<typeof backupSchema>;
